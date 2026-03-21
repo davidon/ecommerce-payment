@@ -67,6 +67,14 @@ export const CARD_TYPES: CardType[] = [
     cardNumberGrouping: [4, 4, 4, 4],
     maxLength: 16,
   },
+  {
+    name: 'UnionPay',
+    pattern: /^62/,              // Starts with 62
+    cvvName: 'CVN',              // Card Verification Number
+    cvvLength: 3,
+    cardNumberGrouping: [4, 4, 4, 4],
+    maxLength: 16,
+  },
 ];
 
 /** Maximum number of name parts allowed: first, middle, last */
@@ -375,6 +383,7 @@ export class CreditCardPaymentComponent implements OnInit {
       'Discover': '6011',
       'Diners Club': '300',
       'JCB': '35',
+      'UnionPay': '62',
     };
 
     const prefix: string = prefixMap[card.name] || '4';
