@@ -1,7 +1,7 @@
 <div class="payment-card">
   <h2>Credit Card Payment</h2>
 
-  <!-- Card type badge -->
+  <!-- Card type badge — shows detected card brand (Visa, Mastercard, etc.) in real-time -->
   <div class="card-type-badge" *ngIf="detectedCard">
     <span class="badge" [ngClass]="detectedCard.name.toLowerCase().replace(' ', '-')">
       {{ detectedCard.name }}
@@ -10,7 +10,37 @@
 
   <form [formGroup]="paymentForm" (ngSubmit)="onSubmit()">
 
-    <!-- Card Number -->
+    <!-- ─── Card Type Radio Buttons ──────────────────────────── -->
+    <!-- Enabled when no manually typed card number determines the type.
+         Pre-selected randomly on load. Disabled when card number is complete and valid. -->
+    <div class="form-group card-type-radios">
+      <label>Card Type</label>
+      <div class="radio-list">
+        <label
+          *ngFor="let card of cardTypes"
+          class="radio-item"
+          [class.disabled]="cardTypeRadiosDisabled"
+          [class.selected]="selectedCardType?.name === card.name"
+        >
+          <input
+            type="radio"
+            formControlName="cardType"
+            [value]="card.name"
+            (change)="onCardTypeChange(card.name)"
+            [attr.disabled]="cardTypeRadiosDisabled ? '' : null"
+          />
+          <span class="radio-label" [ngClass]="card.name.toLowerCase().replace(' ', '-')">
+            {{ card.name }}
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <!-- ─── Card Number ──────────────────────────────────────── -->
+    <!-- Auto-formats with spaces, detects card type from prefix.
+         Pre-filled with a randomly generated valid dummy number on load.
+         Errors only appear after the field loses focus (blur),
+         NOT while the user is still typing digits. -->
     <div class="form-group">
       <label for="cardNumber">Card Number</label>
       <div class="input-wrapper">
@@ -19,23 +49,38 @@
           type="text"
           formControlName="cardNumber"
           (input)="onCardNumberInput($event)"
+          (blur)="onCardNumberBlur()"
           placeholder="1234 5678 9012 3456"
           maxlength="23"
           autocomplete="cc-number"
         />
         <span class="card-icon" *ngIf="detectedCard">{{ detectedCard.name }}</span>
       </div>
-      <div class="error" *ngIf="paymentForm.get('cardNumber')?.touched && paymentForm.get('cardNumber')?.errors">
-        <span *ngIf="paymentForm.get('cardNumber')?.errors?.['required']">Card number is required.</span>
-        <span *ngIf="paymentForm.get('cardNumber')?.errors?.['invalidLength']">Invalid card number length.</span>
-        <span *ngIf="paymentForm.get('cardNumber')?.errors?.['luhnFailed']">Invalid card number.</span>
+      <!-- Card number errors:
+           - "required" only when dirty (user typed then cleared)
+           - "rejectedCardNumber" shown when blur cleared an unrecognizable number
+           - Length errors only shown after blur via cardNumberBlurred flag
+           - Luhn errors shown after blur without showing the input number -->
+      <div class="error" *ngIf="paymentForm.get('cardNumber')?.errors || rejectedCardNumber">
+        <span *ngIf="paymentForm.get('cardNumber')?.dirty && paymentForm.get('cardNumber')?.errors?.['required']">
+          Card number is required.
+        </span>
+        <span *ngIf="rejectedCardNumber">
+          "{{ rejectedCardNumber }}" is not a recognized card number.
+        </span>
+        <span *ngIf="cardNumberBlurred && !rejectedCardNumber && paymentForm.get('cardNumber')?.errors?.['invalidLength']">
+          Invalid card number length.
+        </span>
+        <span *ngIf="cardNumberBlurred && !rejectedCardNumber && paymentForm.get('cardNumber')?.errors?.['luhnFailed']">
+          Invalid card number.
+        </span>
       </div>
     </div>
 
-    <!-- Expiry + CVV row -->
+    <!-- ─── Expiry + CVV row ─────────────────────────────────── -->
     <div class="form-row">
 
-      <!-- Expiry Date -->
+      <!-- Expiry Date — auto-inserts "/" after MM, clamps month to 01-12 -->
       <div class="form-group half">
         <label for="expiry">Expiry Date</label>
         <input
@@ -47,15 +92,24 @@
           maxlength="5"
           autocomplete="cc-exp"
         />
+        <!-- Expiry errors: "required" only when dirty. Other errors shown on touched. -->
         <div class="error" *ngIf="paymentForm.get('expiry')?.touched && paymentForm.get('expiry')?.errors">
-          <span *ngIf="paymentForm.get('expiry')?.errors?.['required']">Expiry date is required.</span>
-          <span *ngIf="paymentForm.get('expiry')?.errors?.['invalidFormat']">Use MM/YY format.</span>
-          <span *ngIf="paymentForm.get('expiry')?.errors?.['invalidMonth']">Invalid month.</span>
-          <span *ngIf="paymentForm.get('expiry')?.errors?.['expired']">Card has expired.</span>
+          <span *ngIf="paymentForm.get('expiry')?.dirty && paymentForm.get('expiry')?.errors?.['required']">
+            Expiry date is required.
+          </span>
+          <span *ngIf="paymentForm.get('expiry')?.errors?.['invalidFormat']">
+            Use MM/YY format.
+          </span>
+          <span *ngIf="paymentForm.get('expiry')?.errors?.['invalidMonth']">
+            Invalid month.
+          </span>
+          <span *ngIf="paymentForm.get('expiry')?.errors?.['expired']">
+            Card has expired.
+          </span>
         </div>
       </div>
 
-      <!-- CVV / CVC / CID -->
+      <!-- CVV / CVC / CID — label and length change dynamically based on card type -->
       <div class="form-group half">
         <label for="cvv">{{ cvvLabel }}</label>
         <input
@@ -67,31 +121,51 @@
           [maxlength]="cvvMaxLength"
           autocomplete="cc-csc"
         />
+        <!-- CVV errors: "required" only when dirty -->
         <div class="error" *ngIf="paymentForm.get('cvv')?.touched && paymentForm.get('cvv')?.errors">
-          <span *ngIf="paymentForm.get('cvv')?.errors?.['required']">{{ cvvLabel }} is required.</span>
-          <span *ngIf="paymentForm.get('cvv')?.errors?.['pattern']">Must be {{ cvvMaxLength }} digits.</span>
+          <span *ngIf="paymentForm.get('cvv')?.dirty && paymentForm.get('cvv')?.errors?.['required']">
+            {{ cvvLabel }} is required.
+          </span>
+          <span *ngIf="paymentForm.get('cvv')?.errors?.['pattern']">
+            Must be {{ cvvMaxLength }} digits.
+          </span>
         </div>
       </div>
     </div>
 
-    <!-- Cardholder Name -->
+    <!-- ─── Cardholder Name ──────────────────────────────────── -->
+    <!-- Only letters, spaces, hyphens, apostrophes allowed (digits/symbols blocked).
+         Max 3 name parts: first, middle, last. -->
     <div class="form-group">
       <label for="cardHolder">Cardholder Name</label>
       <input
         id="cardHolder"
         type="text"
         formControlName="cardHolder"
+        (input)="onCardHolderInput($event)"
         placeholder="JOHN DOE"
         autocomplete="cc-name"
       />
+      <!-- Name errors: "required" only when dirty -->
       <div class="error" *ngIf="paymentForm.get('cardHolder')?.touched && paymentForm.get('cardHolder')?.errors">
-        <span *ngIf="paymentForm.get('cardHolder')?.errors?.['required']">Name is required.</span>
-        <span *ngIf="paymentForm.get('cardHolder')?.errors?.['minlength']">Name is too short.</span>
-        <span *ngIf="paymentForm.get('cardHolder')?.errors?.['pattern']">Letters, spaces, hyphens and apostrophes only.</span>
+        <span *ngIf="paymentForm.get('cardHolder')?.dirty && paymentForm.get('cardHolder')?.errors?.['required']">
+          Name is required.
+        </span>
+        <span *ngIf="paymentForm.get('cardHolder')?.errors?.['minlength']">
+          Name is too short.
+        </span>
+        <span *ngIf="paymentForm.get('cardHolder')?.errors?.['pattern']">
+          Letters, spaces, hyphens and apostrophes only.
+        </span>
+        <span *ngIf="paymentForm.get('cardHolder')?.errors?.['tooManyNames']">
+          Maximum 3 name parts (first, middle, last).
+        </span>
       </div>
     </div>
 
-    <!-- Amount -->
+    <!-- ─── Amount ───────────────────────────────────────────── -->
+    <!-- Validates: positive number, no leading zeros, max $1 trillion.
+         Amounts over $1 million trigger a confirmation prompt. -->
     <div class="form-group">
       <label for="amount">Amount ($)</label>
       <input
@@ -102,14 +176,41 @@
         placeholder="0.00"
         inputmode="decimal"
       />
+      <!-- Amount errors: "required" only when dirty -->
       <div class="error" *ngIf="paymentForm.get('amount')?.touched && paymentForm.get('amount')?.errors">
-        <span *ngIf="paymentForm.get('amount')?.errors?.['required']">Amount is required.</span>
-        <span *ngIf="paymentForm.get('amount')?.errors?.['invalidAmount']">Enter a valid positive amount.</span>
-        <span *ngIf="paymentForm.get('amount')?.errors?.['amountTooLarge']">Amount exceeds maximum.</span>
+        <span *ngIf="paymentForm.get('amount')?.dirty && paymentForm.get('amount')?.errors?.['required']">
+          Amount is required.
+        </span>
+        <span *ngIf="paymentForm.get('amount')?.errors?.['leadingZeros']">
+          Remove leading zeros (e.g. use "7" not "007").
+        </span>
+        <span *ngIf="paymentForm.get('amount')?.errors?.['invalidAmount']">
+          Enter a valid positive amount.
+        </span>
+        <span *ngIf="paymentForm.get('amount')?.errors?.['amountTooLarge']">
+          Amount cannot exceed $1,000,000,000,000.
+        </span>
+        <!-- Large amount confirmation: shows when > $1 million and not yet confirmed -->
+        <span *ngIf="paymentForm.get('amount')?.errors?.['amountNeedsConfirmation'] && !showAmountConfirmation">
+          Amount exceeds $1,000,000.
+          <a href="javascript:void(0)" class="confirm-link" (click)="promptAmountConfirmation()">
+            Click to confirm
+          </a>
+        </span>
+      </div>
+
+      <!-- Confirmation dialog for amounts over $1 million -->
+      <div class="amount-confirmation" *ngIf="showAmountConfirmation">
+        <p>Are you sure you want to pay <strong>${{ paymentForm.get('amount')?.value }}</strong>?</p>
+        <div class="confirmation-buttons">
+          <button type="button" class="confirm-btn" (click)="confirmLargeAmount()">Yes, confirm</button>
+          <button type="button" class="cancel-btn" (click)="cancelLargeAmount()">Cancel</button>
+        </div>
       </div>
     </div>
 
-    <!-- Submit -->
+    <!-- ─── Submit ───────────────────────────────────────────── -->
+    <!-- Disabled until ALL validators pass (including amount confirmation if needed) -->
     <button type="submit" [disabled]="paymentForm.invalid" class="submit-btn">
       Pay {{ paymentForm.get('amount')?.value ? ('$' + paymentForm.get('amount')?.value) : '' }}
     </button>
