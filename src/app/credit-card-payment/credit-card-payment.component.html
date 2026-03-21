@@ -1,0 +1,119 @@
+<div class="payment-card">
+  <h2>Credit Card Payment</h2>
+
+  <!-- Card type badge -->
+  <div class="card-type-badge" *ngIf="detectedCard">
+    <span class="badge" [ngClass]="detectedCard.name.toLowerCase().replace(' ', '-')">
+      {{ detectedCard.name }}
+    </span>
+  </div>
+
+  <form [formGroup]="paymentForm" (ngSubmit)="onSubmit()">
+
+    <!-- Card Number -->
+    <div class="form-group">
+      <label for="cardNumber">Card Number</label>
+      <div class="input-wrapper">
+        <input
+          id="cardNumber"
+          type="text"
+          formControlName="cardNumber"
+          (input)="onCardNumberInput($event)"
+          placeholder="1234 5678 9012 3456"
+          maxlength="23"
+          autocomplete="cc-number"
+        />
+        <span class="card-icon" *ngIf="detectedCard">{{ detectedCard.name }}</span>
+      </div>
+      <div class="error" *ngIf="paymentForm.get('cardNumber')?.touched && paymentForm.get('cardNumber')?.errors">
+        <span *ngIf="paymentForm.get('cardNumber')?.errors?.['required']">Card number is required.</span>
+        <span *ngIf="paymentForm.get('cardNumber')?.errors?.['invalidLength']">Invalid card number length.</span>
+        <span *ngIf="paymentForm.get('cardNumber')?.errors?.['luhnFailed']">Invalid card number.</span>
+      </div>
+    </div>
+
+    <!-- Expiry + CVV row -->
+    <div class="form-row">
+
+      <!-- Expiry Date -->
+      <div class="form-group half">
+        <label for="expiry">Expiry Date</label>
+        <input
+          id="expiry"
+          type="text"
+          formControlName="expiry"
+          (input)="onExpiryInput($event)"
+          placeholder="MM/YY"
+          maxlength="5"
+          autocomplete="cc-exp"
+        />
+        <div class="error" *ngIf="paymentForm.get('expiry')?.touched && paymentForm.get('expiry')?.errors">
+          <span *ngIf="paymentForm.get('expiry')?.errors?.['required']">Expiry date is required.</span>
+          <span *ngIf="paymentForm.get('expiry')?.errors?.['invalidFormat']">Use MM/YY format.</span>
+          <span *ngIf="paymentForm.get('expiry')?.errors?.['invalidMonth']">Invalid month.</span>
+          <span *ngIf="paymentForm.get('expiry')?.errors?.['expired']">Card has expired.</span>
+        </div>
+      </div>
+
+      <!-- CVV / CVC / CID -->
+      <div class="form-group half">
+        <label for="cvv">{{ cvvLabel }}</label>
+        <input
+          id="cvv"
+          type="password"
+          formControlName="cvv"
+          (input)="onCvvInput($event)"
+          [placeholder]="cvvLabel"
+          [maxlength]="cvvMaxLength"
+          autocomplete="cc-csc"
+        />
+        <div class="error" *ngIf="paymentForm.get('cvv')?.touched && paymentForm.get('cvv')?.errors">
+          <span *ngIf="paymentForm.get('cvv')?.errors?.['required']">{{ cvvLabel }} is required.</span>
+          <span *ngIf="paymentForm.get('cvv')?.errors?.['pattern']">Must be {{ cvvMaxLength }} digits.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cardholder Name -->
+    <div class="form-group">
+      <label for="cardHolder">Cardholder Name</label>
+      <input
+        id="cardHolder"
+        type="text"
+        formControlName="cardHolder"
+        placeholder="JOHN DOE"
+        autocomplete="cc-name"
+      />
+      <div class="error" *ngIf="paymentForm.get('cardHolder')?.touched && paymentForm.get('cardHolder')?.errors">
+        <span *ngIf="paymentForm.get('cardHolder')?.errors?.['required']">Name is required.</span>
+        <span *ngIf="paymentForm.get('cardHolder')?.errors?.['minlength']">Name is too short.</span>
+        <span *ngIf="paymentForm.get('cardHolder')?.errors?.['pattern']">Letters, spaces, hyphens and apostrophes only.</span>
+      </div>
+    </div>
+
+    <!-- Amount -->
+    <div class="form-group">
+      <label for="amount">Amount ($)</label>
+      <input
+        id="amount"
+        type="text"
+        formControlName="amount"
+        (input)="onAmountInput($event)"
+        placeholder="0.00"
+        inputmode="decimal"
+      />
+      <div class="error" *ngIf="paymentForm.get('amount')?.touched && paymentForm.get('amount')?.errors">
+        <span *ngIf="paymentForm.get('amount')?.errors?.['required']">Amount is required.</span>
+        <span *ngIf="paymentForm.get('amount')?.errors?.['invalidAmount']">Enter a valid positive amount.</span>
+        <span *ngIf="paymentForm.get('amount')?.errors?.['amountTooLarge']">Amount exceeds maximum.</span>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <button type="submit" [disabled]="paymentForm.invalid" class="submit-btn">
+      Pay {{ paymentForm.get('amount')?.value ? ('$' + paymentForm.get('amount')?.value) : '' }}
+    </button>
+
+  </form>
+</div>
+
