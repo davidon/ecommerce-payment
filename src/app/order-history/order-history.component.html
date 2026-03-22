@@ -1,0 +1,59 @@
+<!-- Q101 (ng-template): Reusable status badge -->
+<ng-template #statusBadge let-status="status" let-icon="icon">
+  <span class="status-badge" [ngClass]="status">
+    {{ icon }} {{ status | titlecase }}
+  </span>
+</ng-template>
+
+<div class="order-history">
+  <h2>📋 Order History</h2>
+
+  <ng-container *ngIf="orders$ | async as orders">
+    <!-- Q13 (*ngIf/else): Show orders or empty state -->
+    <ng-container *ngIf="orders.length > 0; else noOrders">
+      <div *ngFor="let order of orders; trackBy: trackByOrderId"
+           class="order-card" [appHighlight]="'#f5f3ff'">
+        <div class="order-header">
+          <div class="order-id-date">
+            <span class="order-id">{{ order.id }}</span>
+            <!-- Q135 (timeAgo): Relative time for order date -->
+            <span class="order-date">{{ order.date | timeAgo }}</span>
+          </div>
+          <!-- Q101 (ngTemplateOutlet): Render status badge template -->
+          <ng-container *ngTemplateOutlet="statusBadge; context: {
+            status: order.status,
+            icon: getStatusIcon(order.status)
+          }"></ng-container>
+        </div>
+
+        <div class="order-items">
+          <div *ngFor="let item of order.items" class="order-item">
+            <span class="item-emoji">{{ item.product.image }}</span>
+            <span class="item-name">{{ item.product.name | truncate:25 }}</span>
+            <span class="item-qty">×{{ item.quantity }}</span>
+            <span class="item-price">{{ item.product.price * item.quantity | currencyFormat }}</span>
+          </div>
+        </div>
+
+        <div class="order-footer">
+          <div class="order-totals">
+            <span class="total-label">Total:</span>
+            <span class="total-value">{{ order.total | currencyFormat }}</span>
+          </div>
+          <a class="invoice-link" [routerLink]="['/invoice', order.id]">
+            🧾 View Invoice
+          </a>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-template #noOrders>
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <h3>No orders yet</h3>
+        <p>Complete a purchase to see your order history here.</p>
+        <a routerLink="/shop" class="shop-link">🛒 Start Shopping</a>
+      </div>
+    </ng-template>
+  </ng-container>
+</div>

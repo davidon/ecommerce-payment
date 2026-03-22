@@ -1,0 +1,92 @@
+<div class="invoice-page" *ngIf="order">
+  <div class="invoice-header">
+    <div class="invoice-title">
+      <h2>🧾 Invoice</h2>
+      <p class="invoice-id">{{ order.id }}</p>
+    </div>
+    <div class="invoice-meta">
+      <p><strong>Date:</strong> {{ order.date | date:'mediumDate' }}</p>
+      <p><strong>Status:</strong> {{ order.status | titlecase }}</p>
+    </div>
+  </div>
+
+  <!-- Shipping address -->
+  <ng-container *ngIf="order.shippingAddress as addr">
+    <div class="invoice-section">
+      <h3>Ship To</h3>
+      <div class="address-block">
+        <p><strong>{{ addr.fullName }}</strong></p>
+        <p>{{ addr.addressLine1 }}</p>
+        <p *ngIf="addr.addressLine2">{{ addr.addressLine2 }}</p>
+        <p>{{ addr.city }}, {{ addr.state }} {{ addr.postalCode }}</p>
+        <p>{{ addr.phone }}</p>
+        <p>{{ addr.email }}</p>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Payment info -->
+  <div class="invoice-section">
+    <h3>Payment Method</h3>
+    <p>{{ order.paymentData.cardType }} ending in {{ order.paymentData.maskedCardNumber.slice(-4) }}</p>
+    <p>{{ order.paymentData.cardHolder }}</p>
+  </div>
+
+  <!-- Line items -->
+  <div class="invoice-section">
+    <h3>Items</h3>
+    <table class="items-table">
+      <thead>
+        <tr>
+          <th class="col-product">Product</th>
+          <th class="col-qty">Qty</th>
+          <th class="col-price">Price</th>
+          <th class="col-total">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of order.items; trackBy: trackByIndex">
+          <td class="col-product">
+            <span class="item-emoji">{{ item.product.image }}</span>
+            {{ item.product.name }}
+          </td>
+          <td class="col-qty">{{ item.quantity }}</td>
+          <td class="col-price">{{ item.product.price | currencyFormat }}</td>
+          <td class="col-total">{{ item.product.price * item.quantity | currencyFormat }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Totals -->
+  <div class="invoice-totals">
+    <div class="total-row">
+      <span>Subtotal</span>
+      <span>{{ order.subtotal | currencyFormat }}</span>
+    </div>
+    <div class="total-row">
+      <span>Tax</span>
+      <span>{{ order.tax | currencyFormat }}</span>
+    </div>
+    <div class="total-row">
+      <span>Shipping</span>
+      <span>{{ order.shipping === 0 ? 'FREE' : (order.shipping | currencyFormat) }}</span>
+    </div>
+    <div class="total-row grand-total">
+      <span>Total</span>
+      <span>{{ order.total | currencyFormat }}</span>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="invoice-actions no-print">
+    <button class="print-btn" (click)="printInvoice()">🖨️ Print Invoice</button>
+    <a routerLink="/orders" class="back-link">← Back to Orders</a>
+  </div>
+</div>
+
+<!-- No order found -->
+<div *ngIf="!order" class="not-found">
+  <h2>Order not found</h2>
+  <a routerLink="/orders">← Back to Orders</a>
+</div>

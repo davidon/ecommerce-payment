@@ -35,11 +35,16 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
 
 // Shared declarations — owned by this module, exported for use elsewhere
 import { CurrencyFormatPipe } from './pipes/currency-format.pipe';
+import { TimeAgoPipe } from './pipes/time-ago.pipe';
+import { TruncatePipe } from './pipes/truncate.pipe';
 import { HighlightDirective } from './directives/highlight.directive';
+import { UnlessDirective } from './directives/unless.directive';
 import { StepNavigatorComponent } from './components/step-navigator/step-navigator.component';
+import { NavigationComponent } from './components/navigation/navigation.component';
 
 @NgModule({
   /**
@@ -49,8 +54,12 @@ import { StepNavigatorComponent } from './components/step-navigator/step-navigat
    */
   declarations: [
     CurrencyFormatPipe,         // Custom pipe: {{ value | currencyFormat }} (Q17)
+    TimeAgoPipe,                // Impure pipe: {{ date | timeAgo }} (Q135, Q136)
+    TruncatePipe,               // Pure pipe: {{ text | truncate:30 }} (Q136)
     HighlightDirective,         // Attribute directive: [appHighlight] (Q25)
+    UnlessDirective,            // Structural directive: *appUnless (Q107)
     StepNavigatorComponent,     // Back/Forward navigation wrapper (Q6 ng-content)
+    NavigationComponent,        // App-wide header nav bar (Q142, Q143)
   ],
 
   /**
@@ -61,6 +70,7 @@ import { StepNavigatorComponent } from './components/step-navigator/step-navigat
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
+    RouterModule,
   ],
 
   /**
@@ -73,11 +83,16 @@ import { StepNavigatorComponent } from './components/step-navigator/step-navigat
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
+    RouterModule,
 
     // Export shared declarations so importers can use them in templates
     CurrencyFormatPipe,
+    TimeAgoPipe,
+    TruncatePipe,
     HighlightDirective,
+    UnlessDirective,
     StepNavigatorComponent,
+    NavigationComponent,
   ],
 })
 export class SharedModule {}

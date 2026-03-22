@@ -1,0 +1,6 @@
+<!-- 5-step checkout flow — each step conditionally rendered via *ngIf on step$ -->
+<app-shopping-cart *ngIf="(currentStep$ | async) === 'cart'"></app-shopping-cart>
+<app-checkout *ngIf="(currentStep$ | async) === 'checkout'"></app-checkout>
+<app-credit-card-payment *ngIf="(currentStep$ | async) === 'form'"></app-credit-card-payment>
+<app-payment-processing *ngIf="(currentStep$ | async) === 'processing'"></app-payment-processing>
+<app-payment-confirmation *ngIf="(currentStep$ | async) === 'confirmation'"></app-payment-confirmation>

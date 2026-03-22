@@ -1,37 +1,21 @@
 <!--
   ═══════════════════════════════════════════════════════════════════════════
-  App Component Template — Page Switcher
+  App Component Template — Navigation + Router Outlet
   ═══════════════════════════════════════════════════════════════════════════
 
   Angular Concepts Demonstrated:
-    - Q58 (async pipe):    Subscribes to currentStep$ Observable. Automatically
-      unsubscribes on destroy — no memory leaks.
-    - Q19 (*ngIf):         Each *ngIf creates/destroys the component when its
-      step becomes active/inactive. This triggers ngOnInit and ngOnDestroy.
-    - Q20 (ng-container):  Groups the *ngIf conditions without adding extra DOM.
-
-  In production with routing (Q61), this would be replaced by:
-    <router-outlet></router-outlet>
-  and each step would be a route with canActivate guards (Q65).
+    - Q141 (Router):     <router-outlet> renders the active route component.
+    - Q143 (Animations): [@routeAnimation] trigger on the wrapper div drives
+      page transition animations when the route changes.
+    - NavigationComponent: Sticky top nav with routerLink (Q141) and
+      routerLinkActive (Q141) for highlighting.
 -->
 
-<div class="app-container">
-  <!-- Q58: async pipe subscribes to step$ BehaviorSubject.
-       Q19: *ngIf completely removes/creates components — triggers lifecycle hooks.
-       Each page is DESTROYED when navigating away, CREATED when navigating to it. -->
+<!-- Sticky navigation bar — only visible when logged in -->
+<app-navigation></app-navigation>
 
-  <!-- Step 1: Shopping Cart — browse products, manage cart items -->
-  <app-shopping-cart *ngIf="(currentStep$ | async) === 'cart'"></app-shopping-cart>
-
-  <!-- Step 2: Checkout — shipping address form -->
-  <app-checkout *ngIf="(currentStep$ | async) === 'checkout'"></app-checkout>
-
-  <!-- Step 3: Payment — credit card form -->
-  <app-credit-card-payment *ngIf="(currentStep$ | async) === 'form'"></app-credit-card-payment>
-
-  <!-- Step 4: Processing — progress bar animation -->
-  <app-payment-processing *ngIf="(currentStep$ | async) === 'processing'"></app-payment-processing>
-
-  <!-- Step 5: Confirmation — success receipt -->
-  <app-payment-confirmation *ngIf="(currentStep$ | async) === 'confirmation'"></app-payment-confirmation>
+<!-- Q141: router-outlet renders the matched route's component.
+     Q143: [@routeAnimation] reads route data to apply fade transitions. -->
+<div class="app-container" [@routeAnimation]="getRouteAnimationData(routeOutlet)">
+  <router-outlet #routeOutlet="outlet"></router-outlet>
 </div>

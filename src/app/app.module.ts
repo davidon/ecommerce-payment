@@ -48,54 +48,61 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
-import { NgModule } from '@angular/core';
+import { NgModule, ErrorHandler } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 
+import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { SharedModule } from './shared/shared.module';
 import { CreditCardPaymentModule } from './credit-card-payment/credit-card-payment.module';
+
+// Page components declared in AppModule (not part of a feature module)
 import { ShoppingCartComponent } from './shopping-cart/shopping-cart.component';
 import { CheckoutComponent } from './checkout/checkout.component';
+import { LoginComponent } from './login/login.component';
+import { ShopComponent } from './shop/shop.component';
+import { ProductReviewsComponent } from './reviews/product-reviews.component';
+import { OrderHistoryComponent } from './order-history/order-history.component';
+import { InvoiceComponent } from './invoice/invoice.component';
 
 // Q34 / Q35: InjectionToken + default config for DI
 import { ORDER_CONFIG, DEFAULT_ORDER_CONFIG } from './models/product.model';
 
+// Q123 / Q124 (HTTP Interceptors): Chained via multi: true
+import { LoggingInterceptor } from './core/logging.interceptor';
+import { AuthInterceptor } from './core/auth.interceptor';
+
+// Q149 (Global Error Handler): Overrides Angular's default
+import { GlobalErrorHandler } from './core/global-error-handler';
+
 @NgModule({
-  /**
-   * Q94 (declarations):
-   * Components owned by AppModule. A component can only be declared in ONE module.
-   * ShoppingCartComponent and CheckoutComponent are declared here because they
-   * are top-level page components not part of a feature module.
-   * CreditCardPaymentComponent is declared in CreditCardPaymentModule instead.
-   */
   declarations: [
     AppComponent,
-    ShoppingCartComponent,
-    CheckoutComponent,
+    LoginComponent,                // Q125: Login page (auth entry point)
+    ShopComponent,                 // Multi-step purchase flow container
+    ShoppingCartComponent,         // Step 1: Cart
+    CheckoutComponent,             // Step 2: Shipping address
+    ProductReviewsComponent,       // Browse & submit product reviews
+    OrderHistoryComponent,         // Past orders list
+    InvoiceComponent,              // Printable invoice (Q142 route params)
   ],
-
-  /**
-   * Q94 (imports):
-   * BrowserModule — root module MUST import this (provides ngIf, ngFor, etc + browser bootstrap).
-   * SharedModule — brings in CurrencyFormatPipe, HighlightDirective, StepNavigatorComponent (Q95).
-   * CreditCardPaymentModule — feature module with payment-related components.
-   */
   imports: [
     BrowserModule,
-    SharedModule,
-    CreditCardPaymentModule,
+    BrowserAnimationsModule,       // Q143: Required for route animations
+    HttpClientModule,              // Q123: Required for HTTP interceptors
+    AppRoutingModule,              // Q141: Routing with guards
+    SharedModule,                  // Q95: Pipes, directives, nav, step-navigator
+    CreditCardPaymentModule,       // Feature module: payment form + processing
   ],
-
-  /**
-   * Q94 (providers) + Q34 / Q35 (InjectionToken + useValue):
-   * ORDER_CONFIG token is registered with the DEFAULT_ORDER_CONFIG value.
-   * Any component/service can inject it: @Inject(ORDER_CONFIG) config: OrderConfig
-   *
-   * In production, you might use useFactory to load config from an API:
-   *   { provide: ORDER_CONFIG, useFactory: loadConfigFn, deps: [HttpClient] }
-   */
   providers: [
     { provide: ORDER_CONFIG, useValue: DEFAULT_ORDER_CONFIG },
+    // Q149 (Global Error Handler)
+    { provide: ErrorHandler, useClass: GlobalErrorHandler },
+    // Q123 / Q124 (HTTP Interceptors): Registered in order with multi: true
+    { provide: HTTP_INTERCEPTORS, useClass: LoggingInterceptor, multi: true },
+    { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
   ],
 
   /** Q94 (bootstrap): AppComponent is the entry point rendered in index.html's <app-root> */

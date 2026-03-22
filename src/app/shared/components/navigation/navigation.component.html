@@ -1,0 +1,21 @@
+<!-- Q142 (routerLink): Angular Router navigation -->
+<nav class="main-nav" *ngIf="authService.isLoggedIn$ | async">
+  <div class="nav-brand">💳 PayShop</div>
+
+  <div class="nav-links">
+    <!-- Q143 (routerLinkActive): Highlights active link -->
+    <a routerLink="/shop" routerLinkActive="active">🛒 Shop</a>
+    <a routerLink="/reviews" routerLinkActive="active">📝 Reviews</a>
+    <a routerLink="/orders" routerLinkActive="active">📋 Orders</a>
+  </div>
+
+  <div class="nav-right">
+    <span class="cart-badge" *ngIf="cartService.itemCount$ | async as count">
+      🛒 {{ count }}
+    </span>
+    <span class="user-info" *ngIf="authService.currentUser$ | async as user">
+      {{ user.avatar }} {{ user.username }}
+    </span>
+    <button class="logout-btn" (click)="logout()">Sign Out</button>
+  </div>
+</nav>

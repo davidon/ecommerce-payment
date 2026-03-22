@@ -27,11 +27,13 @@
  */
 
 import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { PaymentStateService, PaymentData } from '../payment-state.service';
 import { ShippingAddress } from '../../models/address.model';
 import { CartService } from '../../services/cart.service';
+import { OrderHistoryService, Order } from '../../services/order-history.service';
 
 @Component({
   selector: 'app-payment-confirmation',
@@ -46,10 +48,13 @@ export class PaymentConfirmationComponent implements OnInit, OnDestroy {
 
   /** Q54: Destroy signal for takeUntil subscription cleanup */
   private destroy$ = new Subject<void>();
+  private orderSaved = false;
 
   constructor(
     private paymentState: PaymentStateService,
     private cartService: CartService,
+    private orderHistory: OrderHistoryService,
+    private router: Router,
   ) {}
 
   ngOnInit(): void {
@@ -70,6 +75,9 @@ export class PaymentConfirmationComponent implements OnInit, OnDestroy {
     // Generate a fake transaction reference
     this.transactionRef = 'TXN-' + Date.now().toString(36).toUpperCase()
       + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+
+    // Save the completed order to OrderHistoryService
+    this.saveOrder();
   }
 
   ngOnDestroy(): void {
@@ -78,11 +86,38 @@ export class PaymentConfirmationComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Persist the completed order to OrderHistoryService so it appears
+   * in the Order History page and can be viewed as an Invoice.
+   */
+  private saveOrder(): void {
+    if (this.orderSaved || !this.paymentData) return;
+    this.orderSaved = true;
+
+    const total = this.cartService.getCurrentTotal();
+
+    const order: Order = {
+      id: this.transactionRef,
+      date: new Date(),
+      items: [],
+      paymentData: { ...this.paymentData },
+      shippingAddress: this.shippingAddress ? { ...this.shippingAddress } : null,
+      subtotal: total,
+      tax: 0,
+      shipping: 0,
+      total,
+      status: 'confirmed',
+    };
+
+    this.orderHistory.addOrder(order);
+  }
+
+  /**
    * Reset the entire flow — clears cart, payment data, address,
-   * and navigates back to the cart step for a new order.
+   * and navigates to order history (Q141 Router navigation).
    */
   startNewOrder(): void {
     this.cartService.clearCart();
     this.paymentState.reset();
+    this.router.navigate(['/shop']);
   }
 }

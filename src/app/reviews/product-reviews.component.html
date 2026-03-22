@@ -1,0 +1,111 @@
+<!-- Q101 (ng-template): Define a reusable star display template -->
+<ng-template #starDisplay let-rating="rating" let-size="size">
+  <span class="stars" [style.fontSize]="size || '16px'">
+    <span *ngFor="let s of getStars()" class="star"
+          [class.filled]="s <= rating">★</span>
+  </span>
+</ng-template>
+
+<div class="reviews-page">
+  <h2>📝 Product Reviews</h2>
+
+  <!-- Product selector tabs -->
+  <div class="product-tabs">
+    <button *ngFor="let product of products; trackBy: trackByProductId"
+            class="product-tab"
+            [class.active]="selectedProduct?.id === product.id"
+            (click)="selectProduct(product)">
+      <span class="tab-emoji">{{ product.image }}</span>
+      <span class="tab-name">{{ product.name | truncate:15 }}</span>
+    </button>
+  </div>
+
+  <!-- Selected product info + rating summary -->
+  <!-- Q108 (ng-container): Group without extra DOM -->
+  <ng-container *ngIf="selectedProduct">
+    <div class="product-header">
+      <span class="product-emoji">{{ selectedProduct.image }}</span>
+      <div class="product-info">
+        <h3>{{ selectedProduct.name }}</h3>
+        <p class="description">{{ selectedProduct.description }}</p>
+        <div class="rating-summary" *ngIf="averageRating$ | async as avg">
+          <!-- Q101 (ngTemplateOutlet): Render the star template with context -->
+          <ng-container *ngTemplateOutlet="starDisplay; context: { rating: avg, size: '20px' }"></ng-container>
+          <span class="avg-score">{{ avg }} / 5</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Write review button / form -->
+    <div class="write-review-section">
+      <!-- Q107 (*appUnless): Show button when form is NOT visible -->
+      <button *appUnless="showReviewForm" class="write-review-btn"
+              (click)="showReviewForm = true">
+        ✏️ Write a Review
+      </button>
+
+      <div class="review-form-container" *ngIf="showReviewForm">
+        <h4>Write Your Review</h4>
+        <form [formGroup]="reviewForm" (ngSubmit)="submitReview()">
+          <!-- Star rating selector -->
+          <div class="rating-select">
+            <label>Your Rating:</label>
+            <span class="star-selector">
+              <span *ngFor="let s of getStars()" class="star clickable"
+                    [class.filled]="s <= selectedRating"
+                    (click)="setRating(s)">★</span>
+            </span>
+            <span class="rating-label" *ngIf="selectedRating > 0">
+              {{ selectedRating }}/5
+            </span>
+          </div>
+
+          <div class="form-group">
+            <input formControlName="title" placeholder="Review title" maxlength="100">
+          </div>
+          <div class="form-group">
+            <textarea formControlName="comment" placeholder="Share your experience..."
+                      rows="3" maxlength="500"></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="submit-btn"
+                    [disabled]="reviewForm.invalid || selectedRating === 0">
+              Submit Review
+            </button>
+            <button type="button" class="cancel-btn"
+                    (click)="showReviewForm = false">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Reviews list -->
+    <div class="reviews-list">
+      <div *ngFor="let review of reviews$ | async; trackBy: trackByReviewId"
+           class="review-card" [appHighlight]="'#f5f3ff'">
+        <div class="review-header">
+          <div class="reviewer-info">
+            <span class="reviewer-name">{{ review.userName }}</span>
+            <!-- Q135 (timeAgo impure pipe): Shows relative time -->
+            <span class="review-date">{{ review.date | timeAgo }}</span>
+          </div>
+          <!-- Q101 (ngTemplateOutlet): Reuse star template for each review -->
+          <ng-container *ngTemplateOutlet="starDisplay; context: { rating: review.rating }"></ng-container>
+        </div>
+        <h4 class="review-title">{{ review.title }}</h4>
+        <p class="review-comment">{{ review.comment }}</p>
+        <button class="helpful-btn" (click)="markHelpful(review.id)">
+          👍 Helpful ({{ review.helpful }})
+        </button>
+      </div>
+
+      <!-- Q108 (ng-container + *ngIf): No-reviews fallback -->
+      <ng-container *ngIf="(reviews$ | async)?.length === 0">
+        <div class="no-reviews">
+          <p>No reviews yet. Be the first to review this product!</p>
+        </div>
+      </ng-container>
+    </div>
+  </ng-container>
+</div>

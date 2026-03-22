@@ -1,6 +1,7 @@
 /**
- * App container — centers the active page component vertically and horizontally.
- * Uses flexbox for layout. Background is a light grey to contrast with white cards.
+ * App layout — navigation + router outlet area.
+ * The nav bar is sticky at top (handled in navigation.component.scss).
+ * The .app-container provides spacing below the nav and centers routed pages.
  */
 .app-container {
   min-height: 100vh;
@@ -8,15 +9,5 @@
   align-items: flex-start;
   justify-content: center;
   background: #f3f4f6;
-  padding: 40px 16px;
-
-  /* All page components share a consistent card width */
-  > * {
-    width: 100%;
-    max-width: 540px;
-    background: #fff;
-    border-radius: 12px;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
-    padding: 32px;
-  }
+  padding: 80px 16px 40px; /* top padding accounts for sticky nav height */
 }
