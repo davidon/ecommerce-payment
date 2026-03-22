@@ -1,0 +1,140 @@
+<!--
+  ═══════════════════════════════════════════════════════════════════════════
+  Shopping Cart Template
+  ═══════════════════════════════════════════════════════════════════════════
+
+  Angular Concepts Demonstrated:
+    - Q6  (ng-content):   Content projected into step-navigator wrapper.
+    - Q7  (ng-template):  *ngIf;else for empty cart vs filled cart.
+    - Q14 (ngClass):      Dynamic class for in-stock/out-of-stock badges.
+    - Q15 (ngStyle):      Dynamic opacity for out-of-stock products.
+    - Q17 (currencyFormat pipe): Custom pipe for price formatting.
+    - Q18 (template reference variable): #emptyCart template ref.
+    - Q20 (ng-container): Logical grouping without extra DOM nodes.
+    - Q22 (*ngFor):       Iterates cart items and available products.
+    - Q25 (appHighlight): Hover highlight directive on cart rows.
+    - Q27 (exportAs):     HighlightDirective accessible via #hl="appHighlight".
+    - Q58 (async pipe):   Auto-subscribes to CartService observables.
+    - Q85 (trackBy):      Optimised *ngFor rendering.
+    - Q16 (safe navigation): ?.  for null-safe property access.
+-->
+
+<!-- Step Navigator wrapper — provides progress indicator and nav buttons (Q6 ng-content) -->
+<app-step-navigator
+  [steps]="['Cart', 'Checkout', 'Payment']"
+  [currentStepIndex]="0"
+  [showBack]="false"
+  [showNext]="true"
+  [nextLabel]="'Proceed to Checkout'"
+  [nextDisabled]="(cartService.itemCount$ | async) === 0"
+  (next)="proceedToCheckout()"
+>
+  <div class="cart-page">
+    <h2>🛒 Shopping Cart</h2>
+
+    <!-- ─── Cart Items List ──────────────────────────────────── -->
+    <!-- Q7: *ngIf with else template — shows cart items or empty message.
+         Q58: async pipe auto-subscribes to items$ observable.
+         Q18: #emptyCart is a template reference variable pointing to an ng-template. -->
+    <ng-container *ngIf="(cartService.items$ | async) as items">
+      <div *ngIf="items.length > 0; else emptyCart">
+
+        <!-- Q22: *ngFor iterates cart items.
+             Q85: trackBy: trackByProductId optimises DOM reuse.
+             Q25: [appHighlight] adds hover highlight via custom directive.
+             Q27: #hl="appHighlight" exposes directive instance to template. -->
+        <div
+          class="cart-item"
+          *ngFor="let item of items; trackBy: trackByProductId"
+          [appHighlight]="'#f0f4ff'"
+          #hl="appHighlight"
+        >
+          <div class="item-image">{{ item.product.image }}</div>
+          <div class="item-details">
+            <h3>{{ item.product.name }}</h3>
+            <p class="item-description">{{ item.product.description }}</p>
+            <!-- Q17: currencyFormat is a custom pure pipe declared in SharedModule -->
+            <p class="item-price">{{ item.product.price | currencyFormat }}</p>
+          </div>
+          <div class="item-quantity">
+            <button class="qty-btn" (click)="decrementQuantity(item)" [disabled]="item.quantity <= 1">−</button>
+            <span class="qty-value">{{ item.quantity }}</span>
+            <button class="qty-btn" (click)="incrementQuantity(item)">+</button>
+          </div>
+          <div class="item-total">
+            <!-- Line total = price × quantity, formatted with custom pipe -->
+            {{ item.product.price * item.quantity | currencyFormat }}
+          </div>
+          <button class="remove-btn" (click)="removeItem(item.product.id)" title="Remove item">✕</button>
+        </div>
+
+        <!-- ─── Order Summary ──────────────────────────────────── -->
+        <!-- Q58: Multiple async pipe subscriptions on derived observables.
+             Each observable is a computed stream from CartService (Q52 pipe + map). -->
+        <div class="order-summary">
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <span>{{ cartService.subtotal$ | async | currencyFormat }}</span>
+          </div>
+          <div class="summary-row">
+            <span>Tax (8%)</span>
+            <span>{{ cartService.tax$ | async | currencyFormat }}</span>
+          </div>
+          <div class="summary-row">
+            <span>Shipping</span>
+            <!-- Q7: *ngIf;else for conditional text display -->
+            <span *ngIf="(cartService.shipping$ | async) === 0; else shippingCost" class="free-shipping">
+              FREE
+            </span>
+            <ng-template #shippingCost>
+              <span>{{ cartService.shipping$ | async | currencyFormat }}</span>
+            </ng-template>
+          </div>
+          <div class="summary-row total">
+            <span>Total</span>
+            <span>{{ cartService.total$ | async | currencyFormat }}</span>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- Q7 / Q18: Empty cart template — shown when no items in cart -->
+    <ng-template #emptyCart>
+      <div class="empty-cart">
+        <span class="empty-icon">🛒</span>
+        <p>Your cart is empty</p>
+        <p class="empty-hint">Add some products below to get started!</p>
+      </div>
+    </ng-template>
+
+    <!-- ─── Available Products Catalogue ─────────────────────── -->
+    <h3 class="catalogue-title">Available Products</h3>
+    <div class="products-grid">
+      <!-- Q22: *ngFor with trackBy for product cards (Q85).
+           Q15: [ngStyle] dynamically sets opacity for out-of-stock items. -->
+      <div
+        class="product-card"
+        *ngFor="let product of availableProducts; trackBy: trackByProduct"
+        [ngStyle]="{ 'opacity': product.inStock ? 1 : 0.5 }"
+      >
+        <div class="product-image">{{ product.image }}</div>
+        <h4>{{ product.name }}</h4>
+        <p class="product-desc">{{ product.description }}</p>
+        <div class="product-footer">
+          <span class="product-price">{{ product.price | currencyFormat }}</span>
+          <!-- Q14: [ngClass] for dynamic badge styling based on stock status -->
+          <span class="stock-badge" [ngClass]="{ 'in-stock': product.inStock, 'out-of-stock': !product.inStock }">
+            {{ product.inStock ? 'In Stock' : 'Out of Stock' }}
+          </span>
+        </div>
+        <button
+          class="add-btn"
+          (click)="addToCart(product)"
+          [disabled]="!product.inStock"
+        >
+          {{ product.inStock ? 'Add to Cart' : 'Unavailable' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</app-step-navigator>

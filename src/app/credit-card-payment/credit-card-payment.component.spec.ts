@@ -1,6 +1,11 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { CreditCardPaymentComponent, CARD_TYPES, CardType } from './credit-card-payment.component';
+import { PaymentStateService } from './payment-state.service';
+import { CartService } from '../services/cart.service';
+import { ORDER_CONFIG } from '../models/product.model';
+import { SharedModule } from '../shared/shared.module';
+import { CardTypeSelectorComponent } from './card-type-selector/card-type-selector.component';
 
 describe('CreditCardPaymentComponent', () => {
   let component: CreditCardPaymentComponent;
@@ -8,8 +13,13 @@ describe('CreditCardPaymentComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [ReactiveFormsModule],
-      declarations: [CreditCardPaymentComponent],
+      imports: [SharedModule],
+      declarations: [CreditCardPaymentComponent, CardTypeSelectorComponent],
+      providers: [
+        PaymentStateService,
+        CartService,
+        { provide: ORDER_CONFIG, useValue: { taxRate: 0.08, freeShippingThreshold: 100, shippingCost: 9.99 } },
+      ],
     }).compileComponents();
   }));
 

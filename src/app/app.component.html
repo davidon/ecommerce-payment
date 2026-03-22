@@ -1,7 +1,37 @@
+<!--
+  ═══════════════════════════════════════════════════════════════════════════
+  App Component Template — Page Switcher
+  ═══════════════════════════════════════════════════════════════════════════
+
+  Angular Concepts Demonstrated:
+    - Q58 (async pipe):    Subscribes to currentStep$ Observable. Automatically
+      unsubscribes on destroy — no memory leaks.
+    - Q19 (*ngIf):         Each *ngIf creates/destroys the component when its
+      step becomes active/inactive. This triggers ngOnInit and ngOnDestroy.
+    - Q20 (ng-container):  Groups the *ngIf conditions without adding extra DOM.
+
+  In production with routing (Q61), this would be replaced by:
+    <router-outlet></router-outlet>
+  and each step would be a route with canActivate guards (Q65).
+-->
+
 <div class="app-container">
-  <!-- Switch between the 3 pages based on the current step from the shared service.
-       Uses async pipe to subscribe to the step$ Observable automatically. -->
+  <!-- Q58: async pipe subscribes to step$ BehaviorSubject.
+       Q19: *ngIf completely removes/creates components — triggers lifecycle hooks.
+       Each page is DESTROYED when navigating away, CREATED when navigating to it. -->
+
+  <!-- Step 1: Shopping Cart — browse products, manage cart items -->
+  <app-shopping-cart *ngIf="(currentStep$ | async) === 'cart'"></app-shopping-cart>
+
+  <!-- Step 2: Checkout — shipping address form -->
+  <app-checkout *ngIf="(currentStep$ | async) === 'checkout'"></app-checkout>
+
+  <!-- Step 3: Payment — credit card form -->
   <app-credit-card-payment *ngIf="(currentStep$ | async) === 'form'"></app-credit-card-payment>
+
+  <!-- Step 4: Processing — progress bar animation -->
   <app-payment-processing *ngIf="(currentStep$ | async) === 'processing'"></app-payment-processing>
+
+  <!-- Step 5: Confirmation — success receipt -->
   <app-payment-confirmation *ngIf="(currentStep$ | async) === 'confirmation'"></app-payment-confirmation>
 </div>

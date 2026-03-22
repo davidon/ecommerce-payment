@@ -1,11 +1,38 @@
-<div class="payment-card">
-  <h2>Credit Card Payment</h2>
+<!--
+  ═══════════════════════════════════════════════════════════════════════════
+  Credit Card Payment Template — Step 3 of 5
+  ═══════════════════════════════════════════════════════════════════════════
 
-  <!-- Card type badge — shows detected card brand (Visa, Mastercard, etc.) in real-time -->
-  <div class="card-type-badge" *ngIf="detectedCard">
-    <span class="badge" [ngClass]="detectedCard.name.toLowerCase().replace(' ', '-')">
-      {{ detectedCard.name }}
-    </span>
+  Angular Concepts Demonstrated:
+    - Q6  (ng-content):      Projected into step-navigator wrapper.
+    - Q8  (@Input/@Output):  Card type selector child component communication.
+    - Q11 (property binding): [formGroup], [ngClass], [disabled], [maxlength].
+    - Q12 (event binding):    (input), (blur), (ngSubmit), (click).
+    - Q14 (ngClass):          Dynamic card type badge class.
+    - Q16 (safe navigation):  ?.errors?.['code'] null-safe access.
+    - Q42 (formGroup):        Reactive form bound via [formGroup].
+    - Q43 (custom validators): Card number (Luhn), expiry, amount validators.
+    - Q45 (touched/dirty):    Errors display logic based on form state.
+    - Q49 (dynamic validators): CVV length changes based on card type.
+-->
+
+<!-- Step Navigator wrapper — step 3 of flow (Q6 ng-content) -->
+<app-step-navigator
+  [steps]="['Cart', 'Checkout', 'Payment']"
+  [currentStepIndex]="2"
+  [showBack]="true"
+  [showNext]="false"
+  [backLabel]="'Back to Checkout'"
+  (back)="goBackToCheckout()"
+>
+  <div class="payment-card">
+    <h2>💳 Credit Card Payment</h2>
+
+    <!-- Card type badge — shows detected card brand (Visa, Mastercard, etc.) in real-time -->
+    <div class="card-type-badge" *ngIf="detectedCard">
+      <span class="badge" [ngClass]="detectedCard.name.toLowerCase().replace(' ', '-')">
+        {{ detectedCard.name }}
+      </span>
   </div>
 
   <form [formGroup]="paymentForm" (ngSubmit)="onSubmit()">
@@ -201,5 +228,6 @@
     </button>
 
   </form>
-</div>
+  </div>
+</app-step-navigator>
 

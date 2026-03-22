@@ -2,7 +2,25 @@ import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CardType } from '../credit-card-payment.component';
 
 /**
- * Standalone selector for credit card types — displayed as pill-style radio buttons.
+ * ═══════════════════════════════════════════════════════════════════
+ * CardTypeSelectorComponent — Extracted child component
+ * ═══════════════════════════════════════════════════════════════════
+ *
+ * FEATURE: Displays pill-style radio buttons for selecting a card type
+ *          (Visa, Mastercard, Amex, Discover, UnionPay, JCB).
+ *
+ * ANGULAR CONCEPTS DEMONSTRATED (Q&A references):
+ * ───────────────────────────────────────────────────────────────────
+ *  Q1  — @Component: selector, templateUrl, styleUrls, standalone: false
+ *  Q5  — @Input: cardTypes, selectedCardType, disabled — data flows DOWN
+ *  Q6  — @Output / EventEmitter: cardTypeChange — events flow UP to parent
+ *  Q7  — Property binding: [class.selected], [attr.disabled] in template
+ *  Q8  — Event binding: (click)="onSelect(ct.name)" in template
+ *  Q13 — *ngIf: conditional icon rendering
+ *  Q15 — *ngFor: iterate over cardTypes array
+ *  Q85 — trackBy: trackBy function for *ngFor optimisation
+ *  Q94 — NgModule: declared in CreditCardPaymentModule (feature module)
+ * ───────────────────────────────────────────────────────────────────
  *
  * Communication with parent:
  * - @Input() cardTypes: the list of available card types (data flows DOWN from parent)

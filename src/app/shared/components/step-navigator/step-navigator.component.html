@@ -1,0 +1,80 @@
+<!--
+  ═══════════════════════════════════════════════════════════════════════════
+  Step Navigator Template
+  ═══════════════════════════════════════════════════════════════════════════
+
+  Angular Concepts Demonstrated:
+    - Q6  (ng-content):  Projects the parent's content into this wrapper.
+    - Q7  (ng-template): Conditional rendering with *ngIf;else.
+    - Q14 (ngClass):     Dynamic step indicator classes (completed/active/upcoming).
+    - Q19 (*ngIf):       Removes Back button from DOM when not needed.
+    - Q20 (ng-container): Groups elements without adding extra DOM nodes.
+    - Q22 (*ngFor):       Iterates over step labels.
+    - Q85 (trackBy):      trackByIndex prevents unnecessary DOM re-creation.
+-->
+
+<div class="step-navigator">
+
+  <!-- ─── Step Progress Indicator ──────────────────────────────── -->
+  <!-- Shows dots + labels for each step, with completed/active/upcoming states.
+       Uses *ngFor with trackBy (Q22, Q85) and [ngClass] (Q14). -->
+  <div class="step-indicator" *ngIf="steps.length > 0">
+    <ng-container *ngFor="let step of steps; let i = index; let last = last; trackBy: trackByIndex">
+      <!-- Step dot + label -->
+      <div class="step" [ngClass]="getStepClass(i)">
+        <div class="step-dot">
+          <!-- Show checkmark for completed steps, number for others (Q7 *ngIf;else) -->
+          <ng-container *ngIf="i < currentStepIndex; else stepNumber">✓</ng-container>
+          <ng-template #stepNumber>{{ i + 1 }}</ng-template>
+        </div>
+        <span class="step-label">{{ step }}</span>
+      </div>
+
+      <!-- Connector line between steps (not after the last step) -->
+      <div class="step-connector"
+           *ngIf="!last"
+           [ngClass]="{ 'completed': i < currentStepIndex }">
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- ─── Projected Content ────────────────────────────────────── -->
+  <!-- Q6 (ng-content / content projection):
+       Whatever the parent puts between <app-step-navigator>...</app-step-navigator>
+       tags appears here. This is "transclusion" — the parent controls WHAT content
+       is rendered, this component controls WHERE it appears (between the step
+       indicator and navigation buttons). -->
+  <div class="step-content">
+    <ng-content></ng-content>
+  </div>
+
+  <!-- ─── Navigation Buttons ───────────────────────────────────── -->
+  <!-- Q19 (*ngIf vs [hidden]):
+       Using *ngIf="showBack" REMOVES the back button from the DOM entirely
+       on the first step. Using [hidden] would keep it in DOM but invisible.
+       *ngIf is preferred when the element has event listeners or child
+       components that shouldn't be initialized when not needed. -->
+  <div class="nav-buttons">
+    <button
+      *ngIf="showBack"
+      type="button"
+      class="nav-btn back-btn"
+      (click)="onBack()"
+    >
+      ← {{ backLabel }}
+    </button>
+
+    <!-- Spacer pushes Next button to the right when Back is hidden -->
+    <div class="spacer" *ngIf="!showBack"></div>
+
+    <button
+      *ngIf="showNext"
+      type="button"
+      class="nav-btn next-btn"
+      [disabled]="nextDisabled"
+      (click)="onNext()"
+    >
+      {{ nextLabel }} →
+    </button>
+  </div>
+</div>

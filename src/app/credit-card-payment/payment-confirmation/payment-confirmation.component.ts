@@ -1,17 +1,38 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
-import { Subscription } from 'rxjs';
-import { PaymentStateService, PaymentData } from '../payment-state.service';
-
 /**
- * Page 3: Payment Confirmation
+ * ═══════════════════════════════════════════════════════════════════════════
+ * Payment Confirmation Component — Step 5 of 5 (Final Page)
+ * ═══════════════════════════════════════════════════════════════════════════
  *
- * Reads payment data from PaymentStateService (shared BehaviorSubject).
- * Displays a success message with transaction details: card type, masked
- * card number, cardholder name, amount, and a transaction reference.
+ * Feature:
+ *   Displays a success receipt with transaction details, payment info,
+ *   and shipping address. Provides a "Start New Order" button to reset
+ *   the entire flow back to the cart.
  *
- * Demonstrates reading from a shared service — this component gets its
- * data entirely from the service, not from @Input() props.
+ * Angular Concepts Demonstrated:
+ *   - Q38 (BehaviorSubject read):  Reads payment data and shipping address
+ *     from PaymentStateService. Data was written by earlier step components.
+ *   - Q54 (takeUntil):  Uses takeUntil(destroy$) for subscription cleanup
+ *     instead of manual unsubscribe — more robust for multiple subscriptions.
+ *   - Q16 (safe navigation):  Template uses ?. for null-safe access to
+ *     paymentData and shippingAddress properties.
+ *   - Q14 (ngClass):  Dynamic card type badge class based on card brand.
+ *   - Q17 (currencyFormat pipe):  Custom pipe for amount display.
+ *   - Q81 (lifecycle):  OnInit (subscribe), OnDestroy (cleanup).
+ *
+ * Architecture:
+ *   Reads from PaymentStateService — all data populated by earlier steps.
+ *   "Start New Order" calls reset() which navigates back to 'cart' step
+ *   and clears all saved data (payment, address, progress).
+ * ═══════════════════════════════════════════════════════════════════════════
  */
+
+import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
+import { PaymentStateService, PaymentData } from '../payment-state.service';
+import { ShippingAddress } from '../../models/address.model';
+import { CartService } from '../../services/cart.service';
+
 @Component({
   selector: 'app-payment-confirmation',
   templateUrl: './payment-confirmation.component.html',
@@ -20,19 +41,31 @@ import { PaymentStateService, PaymentData } from '../payment-state.service';
 })
 export class PaymentConfirmationComponent implements OnInit, OnDestroy {
   paymentData: PaymentData | null = null;
+  shippingAddress: ShippingAddress | null = null;
   transactionRef: string = '';
-  private subscription!: Subscription;
 
-  /** Inject the shared service — same singleton instance used by all 3 pages */
-  constructor(private paymentState: PaymentStateService) {}
+  /** Q54: Destroy signal for takeUntil subscription cleanup */
+  private destroy$ = new Subject<void>();
+
+  constructor(
+    private paymentState: PaymentStateService,
+    private cartService: CartService,
+  ) {}
 
   ngOnInit(): void {
-    // READ from service: subscribe to payment data
-    this.subscription = this.paymentState.paymentData$.subscribe(
-      (data: PaymentData | null) => {
-        this.paymentData = data;
-      }
-    );
+    // Q54: takeUntil automatically unsubscribes when destroy$ emits
+    this.paymentState.paymentData$.pipe(
+      takeUntil(this.destroy$),
+    ).subscribe((data: PaymentData | null) => {
+      this.paymentData = data;
+    });
+
+    // Read shipping address from shared service
+    this.paymentState.shippingAddress$.pipe(
+      takeUntil(this.destroy$),
+    ).subscribe((address: ShippingAddress | null) => {
+      this.shippingAddress = address;
+    });
 
     // Generate a fake transaction reference
     this.transactionRef = 'TXN-' + Date.now().toString(36).toUpperCase()
@@ -40,11 +73,16 @@ export class PaymentConfirmationComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.subscription.unsubscribe();
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
-  /** Reset the flow back to the payment form for a new payment */
-  makeNewPayment(): void {
+  /**
+   * Reset the entire flow — clears cart, payment data, address,
+   * and navigates back to the cart step for a new order.
+   */
+  startNewOrder(): void {
+    this.cartService.clearCart();
     this.paymentState.reset();
   }
 }

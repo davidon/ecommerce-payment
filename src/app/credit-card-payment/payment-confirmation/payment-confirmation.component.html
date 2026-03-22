@@ -1,3 +1,16 @@
+<!--
+  ═══════════════════════════════════════════════════════════════════════════
+  Payment Confirmation Template — Order Receipt
+  ═══════════════════════════════════════════════════════════════════════════
+
+  Angular Concepts Demonstrated:
+    - Q7  (*ngIf):           Guards the entire card until paymentData is ready.
+    - Q14 (ngClass):         Dynamic card type badge styling.
+    - Q16 (safe navigation): shippingAddress?.fullName null-safe access.
+    - Q17 (currencyFormat):  Custom pipe for amount formatting.
+    - Q19 (*ngIf):           Conditionally shows shipping address section.
+-->
+
 <div class="confirmation-card" *ngIf="paymentData">
 
   <!-- Success icon -->
@@ -5,10 +18,10 @@
     <span class="checkmark">✓</span>
   </div>
 
-  <h2>Payment Successful</h2>
+  <h2>Order Confirmed!</h2>
   <p class="subtitle">Your payment has been processed successfully.</p>
 
-  <!-- Transaction details — all data read from shared PaymentStateService -->
+  <!-- Transaction details — all data read from shared PaymentStateService (Q38) -->
   <div class="details">
     <div class="detail-row">
       <span class="label">Transaction Ref</span>
@@ -17,6 +30,7 @@
     <div class="detail-row">
       <span class="label">Card Type</span>
       <span class="value">
+        <!-- Q14: [ngClass] dynamically applies card brand class for colour coding -->
         <span class="card-badge" [ngClass]="paymentData.cardType.toLowerCase().replace(' ', '-')">
           {{ paymentData.cardType }}
         </span>
@@ -36,10 +50,25 @@
     </div>
     <div class="detail-row highlight">
       <span class="label">Amount Paid</span>
-      <span class="value amount">${{ paymentData.amount.toFixed(2) }}</span>
+      <!-- Q17: Custom pipe for currency formatting -->
+      <span class="value amount">{{ paymentData.amount | currencyFormat }}</span>
     </div>
   </div>
 
-  <!-- Action button — resets service state back to 'form' step -->
-  <button class="new-payment-btn" (click)="makeNewPayment()">Make Another Payment</button>
+  <!-- Shipping Address — Q19: only shown if address was provided -->
+  <div class="shipping-section" *ngIf="shippingAddress">
+    <h3>📦 Shipping To</h3>
+    <div class="shipping-details">
+      <!-- Q16: safe navigation (?.) prevents errors if any field is null -->
+      <p class="ship-name">{{ shippingAddress.fullName }}</p>
+      <p>{{ shippingAddress.addressLine1 }}</p>
+      <p *ngIf="shippingAddress.addressLine2">{{ shippingAddress.addressLine2 }}</p>
+      <p>{{ shippingAddress.city }}, {{ shippingAddress.state }} {{ shippingAddress.postalCode }}</p>
+      <p>{{ shippingAddress.phone }}</p>
+      <p class="ship-email">{{ shippingAddress.email }}</p>
+    </div>
+  </div>
+
+  <!-- Action button — resets entire flow back to cart step -->
+  <button class="new-payment-btn" (click)="startNewOrder()">🛒 Start New Order</button>
 </div>

@@ -3,12 +3,26 @@ import { Subscription } from 'rxjs';
 import { PaymentStateService } from '../payment-state.service';
 
 /**
- * Page 2: Payment Processing
+ * ═══════════════════════════════════════════════════════════════════
+ * PaymentProcessingComponent — Step 4 of the 5-page checkout flow
+ * ═══════════════════════════════════════════════════════════════════
  *
- * Reads the current step from PaymentStateService (shared BehaviorSubject).
- * Simulates payment processing with a progress bar and warns the user
- * not to close the page. After processing completes, tells the service
- * to advance to the confirmation step.
+ * FEATURE: Simulates payment processing with a progress bar and
+ *          animated spinner. Warns user not to close the page.
+ *          Auto-advances to confirmation after processing completes.
+ *
+ * ANGULAR CONCEPTS DEMONSTRATED (Q&A references):
+ * ───────────────────────────────────────────────────────────────────
+ *  Q1  — @Component decorator: selector, template, styles, standalone: false
+ *  Q3  — Lifecycle hooks: OnInit (start simulation), OnDestroy (cleanup)
+ *  Q4  — Constructor DI: PaymentStateService injected
+ *  Q7  — Property binding: [style.width] for progress bar percentage
+ *  Q13 — *ngIf: conditional rendering of status messages
+ *  Q51 — BehaviorSubject: reads progress$ from PaymentStateService
+ *  Q54 — Service communication: shared service drives step transitions
+ *  Q88 — OnDestroy cleanup: unsubscribes from observable, clears interval
+ *  Q94 — NgModule: declared in CreditCardPaymentModule (feature module)
+ * ───────────────────────────────────────────────────────────────────
  */
 @Component({
   selector: 'app-payment-processing',

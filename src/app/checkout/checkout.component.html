@@ -1,0 +1,182 @@
+<!--
+  ═══════════════════════════════════════════════════════════════════════════
+  Checkout Template — Shipping Address Form
+  ═══════════════════════════════════════════════════════════════════════════
+
+  Angular Concepts Demonstrated:
+    - Q6  (ng-content):   Projected into step-navigator wrapper.
+    - Q9  (template reference variable): #fullNameInput on the first input.
+    - Q11 (property binding): [formGroup], [placeholder], [disabled].
+    - Q12 (event binding):  (ngSubmit), (next), (back).
+    - Q14 (ngClass):        Dynamic error styling on invalid fields.
+    - Q16 (safe navigation): addressForm.get('field')?.errors?.['code'].
+    - Q17 (currencyFormat):  Order total display.
+    - Q20 (ng-container):   Groups *ngIf without extra DOM.
+    - Q22 (*ngFor):          Country dropdown options.
+    - Q42 (formGroup):       [formGroup]="addressForm" binds the form.
+    - Q45 (touched):         Errors show only after field is touched.
+    - Q50 (cross-field):     Group-level stateRequired error.
+    - Q58 (async pipe):      CartService total$ for order summary.
+-->
+
+<!-- Step Navigator wrapper — step 2 of 3 (Q6 ng-content) -->
+<app-step-navigator
+  [steps]="['Cart', 'Checkout', 'Payment']"
+  [currentStepIndex]="1"
+  [showBack]="true"
+  [showNext]="true"
+  [backLabel]="'Back to Cart'"
+  [nextLabel]="'Proceed to Payment'"
+  [nextDisabled]="addressForm.invalid"
+  (back)="goBackToCart()"
+  (next)="proceedToPayment()"
+>
+  <div class="checkout-page">
+    <h2>📦 Shipping Details</h2>
+
+    <!-- Order summary — shows total from cart service via async pipe (Q58) -->
+    <div class="order-total-bar">
+      <span>Order Total:</span>
+      <span class="total-amount">{{ cartService.total$ | async | currencyFormat }}</span>
+    </div>
+
+    <!-- ─── Address Form (Q42: [formGroup]) ────────────────── -->
+    <form [formGroup]="addressForm" (ngSubmit)="proceedToPayment()" class="address-form">
+
+      <!-- ─── Full Name ────────────────────────────────────── -->
+      <div class="form-group">
+        <label for="fullName">Full Name <span class="required">*</span></label>
+        <!-- Q9: #fullNameInput is a template reference variable.
+             Q4: @ViewChild('fullNameInput') accesses this element in the component. -->
+        <input
+          id="fullName"
+          type="text"
+          formControlName="fullName"
+          placeholder="John Doe"
+          autocomplete="name"
+          #fullNameInput
+        />
+        <!-- Q16: Safe navigation (?.) prevents errors when control or errors are null -->
+        <div class="error" *ngIf="hasError('fullName', 'required')">Full name is required.</div>
+        <div class="error" *ngIf="hasError('fullName', 'minlength')">Name is too short.</div>
+      </div>
+
+      <!-- ─── Address Line 1 ──────────────────────────────── -->
+      <div class="form-group">
+        <label for="addressLine1">Address Line 1 <span class="required">*</span></label>
+        <input
+          id="addressLine1"
+          type="text"
+          formControlName="addressLine1"
+          placeholder="123 Main St"
+          autocomplete="address-line1"
+        />
+        <div class="error" *ngIf="hasError('addressLine1', 'required')">Address is required.</div>
+        <div class="error" *ngIf="hasError('addressLine1', 'minlength')">Address is too short.</div>
+      </div>
+
+      <!-- ─── Address Line 2 (Optional) ──────────────────── -->
+      <div class="form-group">
+        <label for="addressLine2">Address Line 2</label>
+        <input
+          id="addressLine2"
+          type="text"
+          formControlName="addressLine2"
+          placeholder="Apt, suite, unit (optional)"
+          autocomplete="address-line2"
+        />
+      </div>
+
+      <!-- ─── City + State Row ─────────────────────────────── -->
+      <div class="form-row">
+        <div class="form-group half">
+          <label for="city">City <span class="required">*</span></label>
+          <input
+            id="city"
+            type="text"
+            formControlName="city"
+            placeholder="New York"
+            autocomplete="address-level2"
+          />
+          <div class="error" *ngIf="hasError('city', 'required')">City is required.</div>
+        </div>
+
+        <div class="form-group half">
+          <label for="state">State / Province <span class="required">*</span></label>
+          <input
+            id="state"
+            type="text"
+            formControlName="state"
+            placeholder="NY"
+            autocomplete="address-level1"
+          />
+          <div class="error" *ngIf="hasError('state', 'required')">State is required.</div>
+          <!-- Q50: Cross-field validator error at the group level -->
+          <div class="error" *ngIf="addressForm.errors?.['stateRequired'] && addressForm.get('state')?.touched">
+            State is required for this country.
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── Postal Code + Country Row ────────────────────── -->
+      <div class="form-row">
+        <div class="form-group half">
+          <label for="postalCode">Postal / ZIP Code <span class="required">*</span></label>
+          <!-- Q49: [placeholder] dynamically changes based on selected country -->
+          <input
+            id="postalCode"
+            type="text"
+            formControlName="postalCode"
+            [placeholder]="postalCodeHint"
+            autocomplete="postal-code"
+          />
+          <div class="error" *ngIf="hasError('postalCode', 'required')">Postal code is required.</div>
+          <!-- Q43: Custom validator error display -->
+          <div class="error" *ngIf="hasError('postalCode', 'invalidPostalCode')">
+            Invalid format. Expected: {{ postalCodeHint }}
+          </div>
+        </div>
+
+        <div class="form-group half">
+          <label for="country">Country <span class="required">*</span></label>
+          <!-- Q22: *ngFor for country dropdown options -->
+          <select id="country" formControlName="country" autocomplete="country">
+            <option *ngFor="let country of countries" [value]="country.code">
+              {{ country.name }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ─── Phone + Email Row ────────────────────────────── -->
+      <div class="form-row">
+        <div class="form-group half">
+          <label for="phone">Phone <span class="required">*</span></label>
+          <input
+            id="phone"
+            type="tel"
+            formControlName="phone"
+            placeholder="+1 (555) 123-4567"
+            autocomplete="tel"
+          />
+          <div class="error" *ngIf="hasError('phone', 'required')">Phone is required.</div>
+          <div class="error" *ngIf="hasError('phone', 'pattern')">Invalid phone number.</div>
+        </div>
+
+        <div class="form-group half">
+          <label for="email">Email <span class="required">*</span></label>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            placeholder="john@example.com"
+            autocomplete="email"
+          />
+          <div class="error" *ngIf="hasError('email', 'required')">Email is required.</div>
+          <div class="error" *ngIf="hasError('email', 'email')">Invalid email address.</div>
+        </div>
+      </div>
+
+    </form>
+  </div>
+</app-step-navigator>

@@ -1,6 +1,44 @@
+/**
+ * ═══════════════════════════════════════════════════════════════════
+ * CreditCardPaymentComponent — Step 3 of the 5-page checkout flow
+ * ═══════════════════════════════════════════════════════════════════
+ *
+ * FEATURE: Collects and validates credit card details (number, expiry,
+ *          CVV, amount), auto-detects card type, and submits payment.
+ *
+ * ANGULAR CONCEPTS DEMONSTRATED (Q&A references):
+ * ───────────────────────────────────────────────────────────────────
+ *  Q1  — Component basics: @Component decorator with selector, template, styles
+ *  Q3  — Lifecycle hooks: OnInit to build the form & pre-fill cart total
+ *  Q4  — Constructor DI: FormBuilder, PaymentStateService, CartService injected
+ *  Q7  — Property binding: [value], [maxlength], [disabled] in template
+ *  Q8  — Event binding: (input), (blur), (submit), (cardTypeChange)
+ *  Q10 — Two-way binding: reactive form controls bind model ↔ view
+ *  Q13 — *ngIf: conditional error messages, detected card type display
+ *  Q14 — ngClass / ngStyle: card-type radio highlight, error field styling
+ *  Q15 — *ngFor: iterating card types passed to child component
+ *  Q17 — Pipe: currencyFormat pipe used in step-navigator wrapper
+ *  Q25 — Attribute directive: appHighlight on elements in template
+ *  Q34 — DI / InjectionToken: CartService provided via root; ORDER_CONFIG token
+ *  Q41 — Reactive Forms: FormGroup built with FormBuilder.group()
+ *  Q42 — FormBuilder: this.fb.group({ ... }) with validators
+ *  Q43 — Validators: required, minLength, maxLength, pattern
+ *  Q44 — Custom validator: luhnValidator(), expiryDateValidator()
+ *  Q46 — Form control access: this.form.get('cardNumber')
+ *  Q47 — Dirty/touched/pristine: used to show errors only after interaction
+ *  Q48 — Error display: conditional *ngIf on control.errors
+ *  Q51 — BehaviorSubject: PaymentStateService drives multi-page state
+ *  Q54 — Service communication: PaymentStateService shared across pages
+ *  Q82 — Immutable state: spread operator for immutable updates in CartService
+ *  Q85 — trackBy: used in child card-type-selector for *ngFor optimisation
+ *  Q88 — OnDestroy cleanup: step-navigator and confirmation use takeUntil
+ *  Q90 — ngOnChanges: step-navigator reacts to @Input changes
+ * ───────────────────────────────────────────────────────────────────
+ */
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { PaymentStateService, PaymentData } from './payment-state.service';
+import { CartService } from '../services/cart.service';
 
 /**
  * Represents a supported credit/debit card type with its detection pattern,
@@ -140,7 +178,11 @@ export class CreditCardPaymentComponent implements OnInit {
    */
   showAmountConfirmation: boolean = false;
 
-  constructor(private fb: FormBuilder, private paymentState: PaymentStateService) {}
+  constructor(
+    private fb: FormBuilder,
+    private paymentState: PaymentStateService,
+    private cartService: CartService,
+  ) {}
 
   ngOnInit(): void {
     // Pick a random card type on load
@@ -166,12 +208,23 @@ export class CreditCardPaymentComponent implements OnInit {
         Validators.pattern(/^[a-zA-Z\s\-']+$/),
         this.validateNameWordCount.bind(this),
       ]],
-      // Amount: required + custom validator (positive, no leading zeros, max $1 trillion)
-      amount: ['', [Validators.required, this.validateAmount.bind(this)]],
+      // Amount: pre-filled from cart total, with custom validator
+      amount: [this.getCartTotal(), [Validators.required, this.validateAmount.bind(this)]],
     });
 
     // Set initial CVV validators based on the pre-selected card type
     this.updateCvvValidators();
+  }
+
+  /** Get the cart total as a string for form pre-fill */
+  private getCartTotal(): string {
+    const total = this.cartService.getCurrentTotal();
+    return total > 0 ? total.toFixed(2) : '';
+  }
+
+  /** Navigate back to checkout step */
+  goBackToCheckout(): void {
+    this.paymentState.goToStep('checkout');
   }
 
   // ═══════════════════════════════════════════════════════════
