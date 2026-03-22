@@ -43,57 +43,7 @@
   }
 }
 
-/* ─── Card type radio buttons ──────────────────────────── */
-
-.card-type-radios {
-  .radio-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .radio-item {
-    display: inline-flex;
-    align-items: center;
-    padding: 6px 14px;
-    border: 1.5px solid #d1d5db;
-    border-radius: 20px;
-    cursor: pointer;
-    transition: all 0.2s;
-    font-size: 13px;
-    background: #f9fafb;
-
-    input[type="radio"] {
-      display: none;
-    }
-
-    .radio-label {
-      font-weight: 600;
-      letter-spacing: 0.3px;
-      color: #555;
-    }
-
-    &:hover:not(.disabled) {
-      border-color: #4f46e5;
-      background: #eef2ff;
-    }
-
-    &.selected {
-      border-color: #4f46e5;
-      background: #eef2ff;
-
-      .radio-label {
-        color: #4f46e5;
-      }
-    }
-
-    &.disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      pointer-events: none;
-    }
-  }
-}
+/* Card type radio styles moved to card-type-selector component */
 
 /* ─── Form layout ──────────────────────────────────────── */
 

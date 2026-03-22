@@ -145,8 +145,6 @@ export class CreditCardPaymentComponent implements OnInit {
     const formatted: string = this.formatByGrouping(dummyNumber, this.selectedCardType.cardNumberGrouping);
 
     this.paymentForm = this.fb.group({
-      // Card type: the name of the selected card type (for radio buttons)
-      cardType: [this.selectedCardType.name],
       // Card number: pre-filled with a valid dummy number for the random card type
       cardNumber: [formatted, [Validators.required, this.validateCardNumber.bind(this)]],
       // Expiry: required + custom validator (MM/YY format, not expired)
@@ -232,7 +230,6 @@ export class CreditCardPaymentComponent implements OnInit {
     // lock the card type radios to the detected type
     if (this.detectedCard && trimmed.length === this.detectedCard.maxLength && this.luhnCheck(trimmed)) {
       this.selectedCardType = this.detectedCard;
-      this.paymentForm.controls['cardType'].setValue(this.detectedCard.name, { emitEvent: false });
       this.cardTypeRadiosDisabled = true;
     } else {
       // Number is incomplete or invalid — keep radios enabled
@@ -240,7 +237,6 @@ export class CreditCardPaymentComponent implements OnInit {
       // If card type is detectable from prefix, update the radio selection
       if (this.detectedCard) {
         this.selectedCardType = this.detectedCard;
-        this.paymentForm.controls['cardType'].setValue(this.detectedCard.name, { emitEvent: false });
       }
     }
   }
@@ -272,7 +268,6 @@ export class CreditCardPaymentComponent implements OnInit {
       this.paymentForm.controls['cardNumber'].markAsDirty();
       this.detectedCard = null;
       this.selectedCardType = null;
-      this.paymentForm.controls['cardType'].setValue('', { emitEvent: false });
       this.cardTypeRadiosDisabled = false;
     } else {
       // Scenario 2: Card type determined but number may still be invalid — keep the number

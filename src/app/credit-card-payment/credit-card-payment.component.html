@@ -10,31 +10,15 @@
 
   <form [formGroup]="paymentForm" (ngSubmit)="onSubmit()">
 
-    <!-- ─── Card Type Radio Buttons ──────────────────────────── -->
-    <!-- Enabled when no manually typed card number determines the type.
-         Pre-selected randomly on load. Disabled when card number is complete and valid. -->
-    <div class="form-group card-type-radios">
-      <label>Card Type</label>
-      <div class="radio-list">
-        <label
-          *ngFor="let card of cardTypes"
-          class="radio-item"
-          [class.disabled]="cardTypeRadiosDisabled"
-          [class.selected]="selectedCardType?.name === card.name"
-        >
-          <input
-            type="radio"
-            formControlName="cardType"
-            [value]="card.name"
-            (change)="onCardTypeChange(card.name)"
-            [attr.disabled]="cardTypeRadiosDisabled ? '' : null"
-          />
-          <span class="radio-label" [ngClass]="card.name.toLowerCase().replace(' ', '-')">
-            {{ card.name }}
-          </span>
-        </label>
-      </div>
-    </div>
+    <!-- ─── Card Type Radio Buttons (child component) ────────── -->
+    <!-- Data flows DOWN via @Input(): cardTypes, selectedCardType, disabled.
+         Events flow UP via @Output(): cardTypeChange emits the selected type name. -->
+    <app-card-type-selector
+      [cardTypes]="cardTypes"
+      [selectedCardType]="selectedCardType"
+      [disabled]="cardTypeRadiosDisabled"
+      (cardTypeChange)="onCardTypeChange($event)"
+    ></app-card-type-selector>
 
     <!-- ─── Card Number ──────────────────────────────────────── -->
     <!-- Auto-formats with spaces, detects card type from prefix.

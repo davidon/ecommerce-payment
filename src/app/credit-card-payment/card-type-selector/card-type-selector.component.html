@@ -1,0 +1,26 @@
+<!-- Card type radio button list.
+     Each card type is rendered as a pill-style radio button.
+     Selection state and disabled state are controlled by the parent via @Input(). -->
+<div class="form-group card-type-radios">
+  <label>Card Type</label>
+  <div class="radio-list">
+    <label
+      *ngFor="let card of cardTypes"
+      class="radio-item"
+      [class.disabled]="disabled"
+      [class.selected]="selectedCardType?.name === card.name"
+    >
+      <input
+        type="radio"
+        name="cardType"
+        [value]="card.name"
+        [checked]="selectedCardType?.name === card.name"
+        (change)="onSelect(card.name)"
+        [attr.disabled]="disabled ? '' : null"
+      />
+      <span class="radio-label" [ngClass]="card.name.toLowerCase().replace(' ', '-')">
+        {{ card.name }}
+      </span>
+    </label>
+  </div>
+</div>
