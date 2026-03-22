@@ -1,0 +1,45 @@
+<div class="confirmation-card" *ngIf="paymentData">
+
+  <!-- Success icon -->
+  <div class="success-icon">
+    <span class="checkmark">✓</span>
+  </div>
+
+  <h2>Payment Successful</h2>
+  <p class="subtitle">Your payment has been processed successfully.</p>
+
+  <!-- Transaction details — all data read from shared PaymentStateService -->
+  <div class="details">
+    <div class="detail-row">
+      <span class="label">Transaction Ref</span>
+      <span class="value mono">{{ transactionRef }}</span>
+    </div>
+    <div class="detail-row">
+      <span class="label">Card Type</span>
+      <span class="value">
+        <span class="card-badge" [ngClass]="paymentData.cardType.toLowerCase().replace(' ', '-')">
+          {{ paymentData.cardType }}
+        </span>
+      </span>
+    </div>
+    <div class="detail-row">
+      <span class="label">Card Number</span>
+      <span class="value mono">{{ paymentData.maskedCardNumber }}</span>
+    </div>
+    <div class="detail-row">
+      <span class="label">Cardholder</span>
+      <span class="value">{{ paymentData.cardHolder }}</span>
+    </div>
+    <div class="detail-row">
+      <span class="label">Expiry</span>
+      <span class="value">{{ paymentData.expiry }}</span>
+    </div>
+    <div class="detail-row highlight">
+      <span class="label">Amount Paid</span>
+      <span class="value amount">${{ paymentData.amount.toFixed(2) }}</span>
+    </div>
+  </div>
+
+  <!-- Action button — resets service state back to 'form' step -->
+  <button class="new-payment-btn" (click)="makeNewPayment()">Make Another Payment</button>
+</div>

@@ -1,0 +1,25 @@
+<div class="processing-card">
+  <div class="processing-icon">
+    <div class="spinner"></div>
+  </div>
+
+  <h2>Processing Payment</h2>
+
+  <!-- Status message updates as processing progresses -->
+  <p class="status-message">{{ statusMessage }}</p>
+
+  <!-- Progress bar — reads progress from the shared service via subscription -->
+  <div class="progress-bar-container">
+    <div class="progress-bar" [style.width.%]="progress"></div>
+  </div>
+  <p class="progress-text">{{ progress }}%</p>
+
+  <!-- Warning alert — don't close the page -->
+  <div class="warning-alert">
+    <span class="warning-icon">⚠️</span>
+    <div class="warning-text">
+      <strong>Please don't close or refresh this page.</strong>
+      <p>Your payment is being processed. Closing this page may result in a duplicate charge or failed transaction.</p>
+    </div>
+  </div>
+</div>

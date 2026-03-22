@@ -126,6 +126,9 @@
   margin-top: 4px;
   font-size: 12px;
   color: #dc2626;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 
   .confirm-link {
     color: #4f46e5;

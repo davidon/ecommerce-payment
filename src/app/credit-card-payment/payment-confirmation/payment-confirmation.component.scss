@@ -1,0 +1,134 @@
+.confirmation-card {
+  max-width: 420px;
+  margin: 40px auto;
+  padding: 32px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.1);
+  font-family: 'Segoe UI', Arial, sans-serif;
+  text-align: center;
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 22px;
+    font-weight: 600;
+    color: #1a1a2e;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: #6b7280;
+    margin: 0 0 24px;
+  }
+}
+
+/* ─── Success icon ─────────────────────────────────────── */
+
+.success-icon {
+  margin-bottom: 20px;
+}
+
+.checkmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #10b981;
+  color: #fff;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+/* ─── Transaction details ──────────────────────────────── */
+
+.details {
+  text-align: left;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f3f4f6;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &.highlight {
+    background: #f0fdf4;
+  }
+
+  .label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .value {
+    font-size: 14px;
+    font-weight: 500;
+    color: #1a1a2e;
+
+    &.mono {
+      font-family: 'Courier New', monospace;
+      letter-spacing: 1px;
+    }
+
+    &.amount {
+      font-size: 18px;
+      font-weight: 700;
+      color: #10b981;
+    }
+  }
+}
+
+/* ─── Card type badge ──────────────────────────────────── */
+
+.card-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #fff;
+  background: #6c757d;
+
+  &.visa { background: #1a1f71; }
+  &.mastercard { background: #eb001b; }
+  &.amex { background: #2e77bc; }
+  &.discover { background: #ff6000; }
+  &.diners-club { background: #0079be; }
+  &.jcb { background: #0e4c96; }
+  &.unionpay { background: #e21836; }
+}
+
+/* ─── New payment button ───────────────────────────────── */
+
+.new-payment-btn {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  background: #4f46e5;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover {
+    background: #4338ca;
+  }
+}

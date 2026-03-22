@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
+import { PaymentStateService, PaymentData } from './payment-state.service';
 
 /**
  * Represents a supported credit/debit card type with its detection pattern,
@@ -128,12 +129,18 @@ export class CreditCardPaymentComponent implements OnInit {
   amountConfirmed: boolean = false;
 
   /**
+   * Stores the rejected expiry date when blur clears an expired date.
+   * Shown in the error message so the user sees which date was rejected.
+   */
+  rejectedExpiry: string = '';
+
+  /**
    * When true, shows a confirmation prompt for amounts exceeding $1 million.
    * The user must click "Confirm" to proceed.
    */
   showAmountConfirmation: boolean = false;
 
-  constructor(private fb: FormBuilder) {}
+  constructor(private fb: FormBuilder, private paymentState: PaymentStateService) {}
 
   ngOnInit(): void {
     // Pick a random card type on load
@@ -487,6 +494,33 @@ export class CreditCardPaymentComponent implements OnInit {
 
     this.paymentForm.controls['expiry'].setValue(formatted, { emitEvent: false });
     input.value = formatted;
+
+    // Clear any previously rejected expiry when user starts typing again
+    this.rejectedExpiry = '';
+  }
+
+  /**
+   * Called when the expiry field loses focus.
+   * If the entered date is expired, clears the input and stores the rejected
+   * date so the error message can display it.
+   */
+  onExpiryBlur(): void {
+    const value: string = this.paymentForm.controls['expiry'].value || '';
+    const match: RegExpMatchArray | null = value.match(/^(\d{2})\/(\d{2})$/);
+    if (!match) { return; }
+
+    const month: number = parseInt(match[1], 10);
+    const year: number = parseInt(match[2], 10) + 2000;
+    const now: Date = new Date();
+    const expiryDate: Date = new Date(year, month);
+
+    if (expiryDate <= now) {
+      // Store the rejected date for the error message, then clear the input
+      this.rejectedExpiry = value;
+      this.paymentForm.controls['expiry'].setValue('', { emitEvent: false });
+      this.paymentForm.controls['expiry'].markAsDirty();
+      this.paymentForm.controls['expiry'].markAsTouched();
+    }
   }
 
   /**
@@ -674,17 +708,30 @@ export class CreditCardPaymentComponent implements OnInit {
       amount: string;
     };
 
-    const payload = {
+    const payload: PaymentData = {
       cardNumber: this.stripSpaces(formValue.cardNumber),
+      maskedCardNumber: this.maskCardNumber(this.stripSpaces(formValue.cardNumber)),
       expiry: formValue.expiry,
-      cvv: formValue.cvv,
       cardHolder: formValue.cardHolder.trim(),
       amount: parseFloat(formValue.amount),
       cardType: this.detectedCard?.name ?? 'Unknown',
     };
 
-    // TODO: Replace with actual API call
-    console.log('Payment submitted:', payload);
+    // Push payment data into the shared service and advance to processing step.
+    // PaymentProcessingComponent will pick this up via its subscription.
+    this.paymentState.submitPayment(payload);
+  }
+
+  /**
+   * Mask all but the last 4 digits of a card number for display.
+   * e.g. "4111111111111111" → "**** **** **** 1111"
+   */
+  private maskCardNumber(digits: string): string {
+    const last4: string = digits.slice(-4);
+    const masked: string = digits.slice(0, -4).replace(/./g, '*');
+    const full: string = masked + last4;
+    // Group into chunks of 4 for readability
+    return full.replace(/(.{4})/g, '$1 ').trim();
   }
 }
 

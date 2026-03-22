@@ -72,22 +72,23 @@
           type="text"
           formControlName="expiry"
           (input)="onExpiryInput($event)"
+          (blur)="onExpiryBlur()"
           placeholder="MM/YY"
           maxlength="5"
           autocomplete="cc-exp"
         />
         <!-- Expiry errors: "required" only when dirty. Other errors shown on touched. -->
-        <div class="error" *ngIf="paymentForm.get('expiry')?.touched && paymentForm.get('expiry')?.errors">
-          <span *ngIf="paymentForm.get('expiry')?.dirty && paymentForm.get('expiry')?.errors?.['required']">
+        <div class="error" *ngIf="paymentForm.get('expiry')?.touched && (paymentForm.get('expiry')?.errors || rejectedExpiry)">
+          <span *ngIf="paymentForm.get('expiry')?.dirty && paymentForm.get('expiry')?.errors?.['required'] && !rejectedExpiry">
             Expiry date is required.
           </span>
-          <span *ngIf="paymentForm.get('expiry')?.errors?.['invalidFormat']">
-            Use MM/YY format.
+          <span *ngIf="rejectedExpiry">
+            Invalid credit card expired on {{ rejectedExpiry }}.
           </span>
           <span *ngIf="paymentForm.get('expiry')?.errors?.['invalidMonth']">
             Invalid month.
           </span>
-          <span *ngIf="paymentForm.get('expiry')?.errors?.['expired']">
+          <span *ngIf="!rejectedExpiry && paymentForm.get('expiry')?.errors?.['expired']">
             Card has expired.
           </span>
         </div>

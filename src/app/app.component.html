@@ -1,3 +1,7 @@
 <div class="app-container">
-  <app-credit-card-payment></app-credit-card-payment>
+  <!-- Switch between the 3 pages based on the current step from the shared service.
+       Uses async pipe to subscribe to the step$ Observable automatically. -->
+  <app-credit-card-payment *ngIf="(currentStep$ | async) === 'form'"></app-credit-card-payment>
+  <app-payment-processing *ngIf="(currentStep$ | async) === 'processing'"></app-payment-processing>
+  <app-payment-confirmation *ngIf="(currentStep$ | async) === 'confirmation'"></app-payment-confirmation>
 </div>
