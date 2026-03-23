@@ -1,6 +1,28 @@
-<!-- Q101 (ng-template): Define a reusable star display template -->
+<!--
+  Q101 (ng-template): Define a reusable template fragment for star display.
+
+  HOW IT WORKS:
+    <ng-template> is NOT rendered by default — it's just a blueprint.
+    It becomes visible only when *ngTemplateOutlet stamps it out below.
+
+    #starDisplay — template reference variable so we can refer to it by name.
+
+    let-rating="rating" — declares a local variable `rating` that reads from
+    the context object's `rating` property. When we stamp it out with:
+      context: { rating: 4.5, size: '20px' }
+    then `rating` = 4.5, `size` = '20px' inside this template.
+
+    This is SIMILAR to a function parameter:
+      function starDisplay(rating, size) { ... }
+    but in template syntax.
+-->
 <ng-template #starDisplay let-rating="rating" let-size="size">
+  <!-- [style.fontSize] — property binding: sets font-size dynamically.
+       size || '16px' — default to 16px if size not provided in context -->
   <span class="stars" [style.fontSize]="size || '16px'">
+    <!-- *ngFor creates 5 star elements (from getStars() = [1,2,3,4,5]).
+         [class.filled]="s <= rating" — if star position (1-5) ≤ rating,
+         add 'filled' CSS class (gold color). Otherwise, default gray. -->
     <span *ngFor="let s of getStars()" class="star"
           [class.filled]="s <= rating">★</span>
   </span>
@@ -9,19 +31,30 @@
 <div class="reviews-page">
   <h2>📝 Product Reviews</h2>
 
-  <!-- Product selector tabs -->
+  <!--
+    Product selector tabs — click to switch which product's reviews are shown.
+    Q15 (trackBy): trackByProductId avoids re-creating all tab DOM elements
+    when the array reference changes. Angular reuses existing DOM nodes by ID.
+  -->
   <div class="product-tabs">
     <button *ngFor="let product of products; trackBy: trackByProductId"
             class="product-tab"
             [class.active]="selectedProduct?.id === product.id"
             (click)="selectProduct(product)">
       <span class="tab-emoji">{{ product.image }}</span>
+      <!-- Q136 (truncate pipe): Shorten long product names to 15 chars.
+           Template syntax: {{ value | truncate:15 }} — the :15 is the first
+           pipe argument (maxLength). See truncate.pipe.ts for full docs. -->
       <span class="tab-name">{{ product.name | truncate:15 }}</span>
     </button>
   </div>
 
-  <!-- Selected product info + rating summary -->
-  <!-- Q108 (ng-container): Group without extra DOM -->
+  <!--
+    Q108 (ng-container): Groups the entire product detail section under
+    a single *ngIf without adding an extra wrapper <div> to the DOM.
+    Without ng-container, we'd need <div *ngIf="selectedProduct"> which
+    adds an unnecessary DOM element that could affect CSS layout.
+  -->
   <ng-container *ngIf="selectedProduct">
     <div class="product-header">
       <span class="product-emoji">{{ selectedProduct.image }}</span>
@@ -29,16 +62,32 @@
         <h3>{{ selectedProduct.name }}</h3>
         <p class="description">{{ selectedProduct.description }}</p>
         <div class="rating-summary" *ngIf="averageRating$ | async as avg">
-          <!-- Q101 (ngTemplateOutlet): Render the star template with context -->
+          <!--
+            Q101 (ngTemplateOutlet): Stamp out the #starDisplay template here.
+
+            *ngTemplateOutlet="templateRef; context: { ... }":
+              templateRef — the #starDisplay ng-template defined above
+              context     — data passed INTO the template's let- variables
+              { rating: avg, size: '20px' } maps to let-rating and let-size
+
+            This is the FIRST use of the star template (product average, larger size).
+            The SECOND use is below in each review card (individual rating, default size).
+          -->
           <ng-container *ngTemplateOutlet="starDisplay; context: { rating: avg, size: '20px' }"></ng-container>
           <span class="avg-score">{{ avg }} / 5</span>
         </div>
       </div>
     </div>
 
-    <!-- Write review button / form -->
+    <!-- Write review button / form toggle -->
     <div class="write-review-section">
-      <!-- Q107 (*appUnless): Show button when form is NOT visible -->
+      <!--
+        Q107 (*appUnless): Custom structural directive — opposite of *ngIf.
+        Shows the button when showReviewForm is FALSE (i.e., form is hidden).
+        When user clicks the button, showReviewForm = true → *appUnless hides
+        the button, and *ngIf="showReviewForm" below shows the form.
+        Equivalent to *ngIf="!showReviewForm" but reads more naturally.
+      -->
       <button *appUnless="showReviewForm" class="write-review-btn"
               (click)="showReviewForm = true">
         ✏️ Write a Review
@@ -46,11 +95,18 @@
 
       <div class="review-form-container" *ngIf="showReviewForm">
         <h4>Write Your Review</h4>
+        <!-- Q41 (Reactive Forms): [formGroup] binds the form model.
+             (ngSubmit) fires when the form is submitted (Enter key or button click). -->
         <form [formGroup]="reviewForm" (ngSubmit)="submitReview()">
-          <!-- Star rating selector -->
+          <!-- Star rating selector — manual (not part of FormGroup).
+               Q131 concept: This COULD be a ControlValueAccessor component
+               (app-star-rating formControlName="rating") to integrate with
+               Angular forms validation. Currently managed manually. -->
           <div class="rating-select">
             <label>Your Rating:</label>
             <span class="star-selector">
+              <!-- Each star is clickable. [class.filled]="s <= selectedRating"
+                   fills stars up to the seleted rating (e.g., click 4 → fill 1-4). -->
               <span *ngFor="let s of getStars()" class="star clickable"
                     [class.filled]="s <= selectedRating"
                     (click)="setRating(s)">★</span>
@@ -69,6 +125,7 @@
           </div>
 
           <div class="form-actions">
+            <!-- [disabled] binding: disables button when form is invalid OR no stars selected -->
             <button type="submit" class="submit-btn"
                     [disabled]="reviewForm.invalid || selectedRating === 0">
               Submit Review
@@ -82,15 +139,31 @@
 
     <!-- Reviews list -->
     <div class="reviews-list">
+      <!--
+        Q15 (trackBy): trackByReviewId ensures Angular reuses DOM elements.
+        Q58 (async pipe): `reviews$ | async` subscribes to the Observable
+        and automatically unsubscribes when the component is destroyed.
+        [appHighlight]="'#f5f3ff'" — attribute directive that changes
+        background on hover (defined in shared/directives/highlight.directive.ts).
+      -->
       <div *ngFor="let review of reviews$ | async; trackBy: trackByReviewId"
            class="review-card" [appHighlight]="'#f5f3ff'">
         <div class="review-header">
           <div class="reviewer-info">
             <span class="reviewer-name">{{ review.userName }}</span>
-            <!-- Q135 (timeAgo impure pipe): Shows relative time -->
+            <!--
+              Q135 (timeAgo impure pipe): Transforms review.date into relative time.
+              Because it's impure (pure: false), it re-evaluates every change
+              detection cycle, so "just now" becomes "1m ago" as time passes.
+            -->
             <span class="review-date">{{ review.date | timeAgo }}</span>
           </div>
-          <!-- Q101 (ngTemplateOutlet): Reuse star template for each review -->
+          <!--
+            Q101 (ngTemplateOutlet): SECOND use of #starDisplay template.
+            This time with the individual review's rating and default 16px size.
+            The template is defined ONCE but used in multiple places with
+            different context data — this is the power of ng-template reuse.
+          -->
           <ng-container *ngTemplateOutlet="starDisplay; context: { rating: review.rating }"></ng-container>
         </div>
         <h4 class="review-title">{{ review.title }}</h4>
@@ -100,7 +173,12 @@
         </button>
       </div>
 
-      <!-- Q108 (ng-container + *ngIf): No-reviews fallback -->
+      <!--
+        Q108 (ng-container + *ngIf): No-reviews fallback.
+        ng-container avoids adding a wrapper div when there are no reviews.
+        (reviews$ | async)?.length — safe navigation: if reviews$ hasn't
+        emitted yet, ?.length returns undefined instead of throwing.
+      -->
       <ng-container *ngIf="(reviews$ | async)?.length === 0">
         <div class="no-reviews">
           <p>No reviews yet. Be the first to review this product!</p>

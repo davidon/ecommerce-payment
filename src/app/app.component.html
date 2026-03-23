@@ -1,21 +1,38 @@
 <!--
-  ═══════════════════════════════════════════════════════════════════════════
-  App Component Template — Navigation + Router Outlet
-  ═══════════════════════════════════════════════════════════════════════════
+  ===================================================================
+  App Component Template - Navigation + Router Outlet
+  ===================================================================
 
-  Angular Concepts Demonstrated:
-    - Q141 (Router):     <router-outlet> renders the active route component.
-    - Q143 (Animations): [@routeAnimation] trigger on the wrapper div drives
-      page transition animations when the route changes.
-    - NavigationComponent: Sticky top nav with routerLink (Q141) and
-      routerLinkActive (Q141) for highlighting.
+  Q141 (Router):
+    <router-outlet> is Angular's component placeholder. When the URL changes,
+    Angular looks up the matching route and renders its component HERE.
+    Only the content inside <router-outlet> changes - <app-navigation> stays fixed.
+
+  Q143 (Route Animations):
+    [@routeAnimation] is an Angular animation trigger bound to the wrapper div.
+    It reads the route's `data.animation` value via getRouteAnimationData().
+    When the value changes (user navigates to a new route), Angular runs
+    the transition animation defined in route-animations.ts (fade in/out).
+
+    Flow: URL changes -> getRouteAnimationData() returns new animation name
+          -> Angular detects [@routeAnimation] binding changed
+          -> Runs the matching transition (e.g., * <=> * fade animation)
 -->
 
-<!-- Sticky navigation bar — only visible when logged in -->
+<!-- Q142: <app-navigation> renders the sticky nav bar with routerLink directives.
+     This component is declared in SharedModule and stays visible across all pages.
+     It conditionally shows/hides based on authService.isLoggedIn$ (Q58 async pipe). -->
 <app-navigation></app-navigation>
 
-<!-- Q141: router-outlet renders the matched route's component.
-     Q143: [@routeAnimation] reads route data to apply fade transitions. -->
+<!-- Q141: <router-outlet> - This is where Angular renders the active route's component.
+     #routeOutlet="outlet" creates a template reference variable bound to the RouterOutlet
+     directive instance. This gives us access to outlet.activatedRouteData in the
+     getRouteAnimationData() method.
+
+     Q143: [@routeAnimation] is the animation trigger. The expression
+     getRouteAnimationData(routeOutlet) returns the current route's animation name
+     (e.g., 'login', 'shop', 'orders'). When this value changes, Angular plays
+     the transition animation (fade out old component, fade in new component). -->
 <div class="app-container" [@routeAnimation]="getRouteAnimationData(routeOutlet)">
   <router-outlet #routeOutlet="outlet"></router-outlet>
 </div>

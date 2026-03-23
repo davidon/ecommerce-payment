@@ -1,17 +1,46 @@
-<!-- Q108 (ng-container): Grouping without extra DOM elements -->
+<!--
+  Login Component Template
+
+  Angular Concepts demonstrated inline:
+    Q41  (Reactive Forms):  [formGroup] + formControlName binding
+    Q47  (dirty/touched):   *ngIf="hasError(...)" checks touched state
+    Q13  (*ngIf):           Conditional error banner rendering
+-->
 <div class="login-card">
   <div class="login-icon">🔐</div>
   <h2>Sign In</h2>
   <p class="subtitle">Enter any username & password to continue</p>
 
-  <!-- Q41 (Reactive Forms): [formGroup] binds the form model -->
+  <!--
+    Q41 (Reactive Forms): [formGroup]="loginForm" connects this <form> element
+    to the FormGroup defined in login.component.ts.
+
+    (ngSubmit) vs (submit):
+      (ngSubmit) is Angular's directive — prevents default form submission,
+      calls onLogin() only when the user submits (Enter key or button click).
+      (submit) would trigger browser's native form submission (page reload).
+  -->
   <form [formGroup]="loginForm" (ngSubmit)="onLogin()">
 
     <div class="form-group">
       <label for="username">Username</label>
+      <!--
+        formControlName="username":
+          Binds this <input> to loginForm.controls['username'].
+          Angular automatically syncs the input's value with the FormControl.
+          Any validators on the FormControl apply to this input.
+
+        autocomplete="username":
+          HTML attribute that tells the browser's autofill — not an Angular feature.
+      -->
       <input id="username" formControlName="username" type="text"
              placeholder="Enter username" autocomplete="username">
-      <!-- Q47 (touched): Show errors only after field interaction -->
+      <!--
+        Q47 (touched): hasError('username', 'required') returns true ONLY when:
+          1. The 'username' FormControl fails the 'required' validator (empty)
+          2. AND the control is `touched` (user has focused and blurred the field)
+        This prevents showing errors on initial page load before user interacts.
+      -->
       <span class="error" *ngIf="hasError('username', 'required')">Username is required</span>
       <span class="error" *ngIf="hasError('username', 'minlength')">Minimum 2 characters</span>
     </div>
@@ -24,11 +53,20 @@
       <span class="error" *ngIf="hasError('password', 'minlength')">Minimum 3 characters</span>
     </div>
 
-    <!-- Q13 (*ngIf): conditional error message -->
+    <!--
+      Q13 (*ngIf): Conditionally shows the error banner.
+      errorMessage is set when authService.login() returns false.
+      *ngIf completely removes the element from the DOM (not just hidden).
+    -->
     <div class="error-banner" *ngIf="errorMessage">
       {{ errorMessage }}
     </div>
 
+    <!--
+      [disabled]="loginForm.invalid": Property binding disables the button
+      when ANY FormControl in the group fails validation.
+      loginForm.invalid is a computed property that Angular keeps in sync.
+    -->
     <button type="submit" class="login-btn" [disabled]="loginForm.invalid">
       Sign In →
     </button>

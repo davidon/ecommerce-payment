@@ -1,4 +1,19 @@
-<!-- Q101 (ng-template): Reusable status badge -->
+<!--
+  Q101 (ng-template): Reusable status badge template.
+
+  Defined ONCE here, stamped out for each order via *ngTemplateOutlet below.
+  let-status="status" and let-icon="icon" are context variables passed
+  from the *ngTemplateOutlet call.
+
+  [ngClass]="status":
+    Q14 (ngClass): Dynamically applies a CSS class matching the status string.
+    'confirmed' → adds class="status-badge confirmed"
+    'shipped'   → adds class="status-badge shipped"
+    Each status class defines a different background colour in the SCSS.
+
+  | titlecase:
+    Angular built-in pipe: transforms 'confirmed' → 'Confirmed'.
+-->
 <ng-template #statusBadge let-status="status" let-icon="icon">
   <span class="status-badge" [ngClass]="status">
     {{ icon }} {{ status | titlecase }}
@@ -8,18 +23,40 @@
 <div class="order-history">
   <h2>📋 Order History</h2>
 
+  <!--
+    Q58 (async pipe): Subscribes to orders$ Observable.
+    `as orders` saves the emitted value into a local template variable `orders`
+    so we can read orders.length below without subscribing twice.
+
+    Q108 (ng-container): Wraps the subscription without adding a DOM element.
+  -->
   <ng-container *ngIf="orders$ | async as orders">
-    <!-- Q13 (*ngIf/else): Show orders or empty state -->
+    <!--
+      Q13 (*ngIf/else): Two-branch conditional rendering.
+      *ngIf="orders.length > 0; else noOrders":
+        If there are orders → show the order list
+        If empty → render the #noOrders ng-template (empty state)
+      The `else noOrders` syntax references the <ng-template #noOrders> below.
+    -->
     <ng-container *ngIf="orders.length > 0; else noOrders">
       <div *ngFor="let order of orders; trackBy: trackByOrderId"
            class="order-card" [appHighlight]="'#f5f3ff'">
         <div class="order-header">
           <div class="order-id-date">
             <span class="order-id">{{ order.id }}</span>
-            <!-- Q135 (timeAgo): Relative time for order date -->
+            <!--
+              Q135 (timeAgo impure pipe): Shows "just now", "5m ago", etc.
+              Impure pipe re-evaluates every change detection cycle so the
+              time display stays current as seconds pass.
+            -->
             <span class="order-date">{{ order.date | timeAgo }}</span>
           </div>
-          <!-- Q101 (ngTemplateOutlet): Render status badge template -->
+          <!--
+            Q101 (ngTemplateOutlet): Render the #statusBadge template with context.
+            context: { status: 'confirmed', icon: '✅' } maps to the template's
+            let-status and let-icon variables. This avoids duplicating the
+            badge HTML for every possible status.
+          -->
           <ng-container *ngTemplateOutlet="statusBadge; context: {
             status: order.status,
             icon: getStatusIcon(order.status)
@@ -29,8 +66,10 @@
         <div class="order-items">
           <div *ngFor="let item of order.items" class="order-item">
             <span class="item-emoji">{{ item.product.image }}</span>
+            <!-- Q136 (truncate pipe): Shorten long product names to 25 chars -->
             <span class="item-name">{{ item.product.name | truncate:25 }}</span>
             <span class="item-qty">×{{ item.quantity }}</span>
+            <!-- Q17 (currencyFormat pipe): Format price as $XX.XX -->
             <span class="item-price">{{ item.product.price * item.quantity | currencyFormat }}</span>
           </div>
         </div>
@@ -40,6 +79,12 @@
             <span class="total-label">Total:</span>
             <span class="total-value">{{ order.total | currencyFormat }}</span>
           </div>
+          <!--
+            Q142 (routerLink): Dynamic navigation to invoice page.
+            [routerLink]="['/invoice', order.id]" builds URL:
+              /invoice/ORD-M1ABCD → InvoiceComponent reads :orderId param.
+            Square bracket [] means it's a BINDING (dynamic), not a static string.
+          -->
           <a class="invoice-link" [routerLink]="['/invoice', order.id]">
             🧾 View Invoice
           </a>
@@ -47,11 +92,16 @@
       </div>
     </ng-container>
 
+    <!--
+      Q13 (*ngIf/else): The #noOrders template renders when orders.length === 0.
+      This is an ng-template with a reference variable used by the else clause above.
+    -->
     <ng-template #noOrders>
       <div class="empty-state">
         <div class="empty-icon">📭</div>
         <h3>No orders yet</h3>
         <p>Complete a purchase to see your order history here.</p>
+        <!-- routerLink="/shop" — static string (no binding needed for constants) -->
         <a routerLink="/shop" class="shop-link">🛒 Start Shopping</a>
       </div>
     </ng-template>

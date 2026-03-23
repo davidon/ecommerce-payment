@@ -1,21 +1,66 @@
-<!-- Q142 (routerLink): Angular Router navigation -->
+<!--
+  ═══════════════════════════════════════════════════════════════════
+  Navigation Component Template
+  ═══════════════════════════════════════════════════════════════════
+
+  Q142 (routerLink):       Each <a> uses routerLink for client-side SPA navigation.
+                           No full page reload — Angular swaps <router-outlet> content.
+
+  Q143 (routerLinkActive): Automatically adds "active" CSS class when the route matches.
+                           Angular compares the current URL against the routerLink path.
+
+  Q58 (async pipe):        `| async` subscribes to Observables in the template and
+                           automatically unsubscribes on component destroy — no manual
+                           unsubscribe needed. Also triggers OnPush change detection.
+
+  Q13 (*ngIf):             Conditionally renders DOM elements. When false, the element
+                           is completely removed from the DOM (not just hidden).
+-->
+
+<!-- Q13 (*ngIf): Entire nav bar only renders when user is logged in.
+     `authService.isLoggedIn$` is a BehaviorSubject<boolean> (Q115).
+     `| async` subscribes and auto-unsubscribes (Q58).
+     This is also an OnPush trigger (trigger 3) — when isLoggedIn$ emits,
+     Angular knows to re-check this component's template (Q137). -->
 <nav class="main-nav" *ngIf="authService.isLoggedIn$ | async">
   <div class="nav-brand">💳 PayShop</div>
 
   <div class="nav-links">
-    <!-- Q143 (routerLinkActive): Highlights active link -->
+    <!-- Q142 (routerLink): Declarative client-side navigation.
+         routerLink="/shop" → navigates to /shop route without page reload.
+         Equivalent to: this.router.navigate(['/shop']) in TypeScript.
+
+         Q143 (routerLinkActive): "active" CSS class is added when the current
+         URL matches this routerLink. Angular handles matching automatically.
+         The class is removed when you navigate away. -->
     <a routerLink="/shop" routerLinkActive="active">🛒 Shop</a>
     <a routerLink="/reviews" routerLinkActive="active">📝 Reviews</a>
     <a routerLink="/orders" routerLinkActive="active">📋 Orders</a>
   </div>
 
   <div class="nav-right">
+    <!-- Q58 (async pipe) + Q13 (*ngIf with `as`):
+         `cartService.itemCount$ | async as count` does two things:
+           1. Subscribes to itemCount$ Observable and gets the latest value
+           2. Assigns the value to local template variable `count`
+         *ngIf also acts as a truthiness check — if count is 0, the span
+         is not rendered (0 is falsy). So the badge only appears when
+         there are items in the cart. -->
     <span class="cart-badge" *ngIf="cartService.itemCount$ | async as count">
       🛒 {{ count }}
     </span>
+
+    <!-- Q58 (async pipe): Subscribe to currentUser$ and assign to `user`.
+         The `as user` syntax gives us a typed local variable.
+         user.avatar and user.username are accessed from the User interface. -->
     <span class="user-info" *ngIf="authService.currentUser$ | async as user">
       {{ user.avatar }} {{ user.username }}
     </span>
+
+    <!-- (click)="logout()" — Event binding (Q8).
+         Calls NavigationComponent.logout() which clears auth and navigates.
+         This click event is an OnPush trigger (trigger 2) — Angular will
+         check this component after the handler runs (Q137). -->
     <button class="logout-btn" (click)="logout()">Sign Out</button>
   </div>
 </nav>

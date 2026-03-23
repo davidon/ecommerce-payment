@@ -3,13 +3,56 @@
  * Order History Component — View past orders
  * ═══════════════════════════════════════════════════════════════════
  *
- * Q101 (ng-template):     Reusable status badge template.
- * Q108 (ng-container):    Grouping without extra DOM.
- * Q116 (takeUntil):       Cleanup on destroy.
- * Q135 (timeAgo pipe):    Relative date display for order dates.
- * Q136 (currencyFormat):  Format order totals.
- * Q137 (OnPush):          Performance optimization.
- * Q142 (Router):          Navigate to invoice via routerLink.
+ * ─── Q101: ng-template + ngTemplateOutlet (Status Badge) ───
+ *
+ *   CONCEPT:
+ *     See product-reviews.component.ts for full ng-template explanation.
+ *     Here, the #statusBadge ng-template is a reusable badge that displays
+ *     an order status icon + label with dynamic CSS class.
+ *
+ *   vs. Creating a StatusBadgeComponent:
+ *     For a simple badge (just an icon + text + CSS class), ng-template is
+ *     lighter — no separate component class, no @Input declarations.
+ *     If the badge needed complex logic (click handlers, state), a component
+ *     would be more appropriate.
+ *
+ * ─── Q108: ng-container for Structural Directive Grouping ───
+ *
+ *   CONCEPT:
+ *     ng-container adds NO DOM element — it's purely structural.
+ *     Used here to nest *ngIf inside *ngIf without extra <div> wrappers:
+ *       <ng-container *ngIf="orders$ | async as orders">
+ *         <ng-container *ngIf="orders.length > 0; else noOrders">
+ *     Without ng-container, we'd need two nested <div> elements that
+ *     would break the intended CSS layout.
+ *
+ * ─── Q137: OnPush Change Detection ───
+ *
+ *   CONCEPT:
+ *     See product-reviews.component.ts for full OnPush explanation.
+ *     Works here because orders$ is subscribed via | async (trigger #3)
+ *     and no mutable @Input state is involved.
+ *
+ * ─── Q142: routerLink Navigation ───
+ *
+ *   CONCEPT:
+ *     routerLink is a DIRECTIVE (not a component) that turns an <a> element
+ *     into an Angular Router navigation link.
+ *
+ *   Static vs Dynamic routerLink:
+ *     routerLink="/shop"               — static string, navigates to /shop
+ *     [routerLink]="['/invoice', id]"  — dynamic array, navigates to /invoice/ORD-123
+ *     The array syntax builds the URL from segments: '/invoice' + '/' + id
+ *
+ *   routerLink vs href:
+ *     routerLink — client-side navigation (SPA, no page reload, preserves state)
+ *     href       — full page reload (browser navigates, app reinitializes)
+ *
+ * Other Q-topics:
+ *   Q135 (timeAgo pipe):    {{ order.date | timeAgo }} in template
+ *   Q136 (currencyFormat):  {{ order.total | currencyFormat }} in template
+ *   Q116 (takeUntil):       Not needed here (| async handles cleanup)
+ * ═══════════════════════════════════════════════════════════════════
  */
 
 import { Component, ChangeDetectionStrategy } from '@angular/core';
@@ -21,17 +64,29 @@ import { OrderHistoryService, Order } from '../services/order-history.service';
   templateUrl: './order-history.component.html',
   styleUrls: ['./order-history.component.scss'],
   standalone: false,
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  changeDetection: ChangeDetectionStrategy.OnPush,  // Q137: Only re-render when orders$ emits
 })
 export class OrderHistoryComponent {
+  /**
+   * Observable of all orders — subscribed via | async in template.
+   * Assigned at field initializer (not ngOnInit) because the service
+   * is available at construction time and orders$ is a BehaviorSubject
+   * that always has a value.
+   */
   orders$: Observable<Order[]> = this.orderHistoryService.orders$;
 
   constructor(private orderHistoryService: OrderHistoryService) {}
 
+  /**
+   * Q15 (trackBy): Returns order.id (string) so *ngFor can reuse DOM elements
+   * when the orders array reference changes. Without trackBy, Angular would
+   * destroy and recreate ALL order card elements on every change.
+   */
   trackByOrderId(index: number, order: Order): string {
     return order.id;
   }
 
+  /** Maps order status to an emoji icon for display in the status badge template. */
   getStatusIcon(status: string): string {
     switch (status) {
       case 'confirmed': return '✅';
