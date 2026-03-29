@@ -20,10 +20,6 @@ yarn-error.log
 .settings/
 *.sublime-workspace
 .vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
 
 # Miscellaneous
 /.angular/cache
@@ -41,3 +37,4 @@ Thumbs.db
 # Environment files
 .env
 .env.local
+
