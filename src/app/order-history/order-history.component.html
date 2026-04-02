@@ -23,6 +23,21 @@
 <div class="order-history">
   <h2>📋 Order History</h2>
 
+  <div class="orders-toolbar">
+    <input
+      type="search"
+      class="orders-search"
+      placeholder="Filter by order ID or card type"
+      (input)="setSearchTerm($any($event.target).value)"
+    />
+    <span class="search-state">Mode: {{ searchState$ | async }}</span>
+  </div>
+
+  <div class="stats-bar" *ngIf="revenueStats$ | async as stats">
+    <span>Total Orders: <strong>{{ stats.totalOrders }}</strong></span>
+    <span>Revenue: <strong>{{ stats.totalRevenue | currencyFormat }}</strong></span>
+  </div>
+
   <!--
     Q58 (async pipe): Subscribes to orders$ Observable.
     `as orders` saves the emitted value into a local template variable `orders`
@@ -30,7 +45,7 @@
 
     Q108 (ng-container): Wraps the subscription without adding a DOM element.
   -->
-  <ng-container *ngIf="orders$ | async as orders">
+  <ng-container *ngIf="filteredOrders$ | async as orders">
     <!--
       Q13 (*ngIf/else): Two-branch conditional rendering.
       *ngIf="orders.length > 0; else noOrders":

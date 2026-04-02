@@ -70,10 +70,18 @@
  */
 
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import {
+  AsyncSubject,
+  BehaviorSubject,
+  Observable,
+  ReplaySubject,
+  Subject,
+} from 'rxjs';
+import { map, scan, shareReplay, startWith } from 'rxjs/operators';
 import { CartItem } from '../models/product.model';
 import { PaymentData } from '../credit-card-payment/payment-state.service';
 import { ShippingAddress } from '../models/address.model';
+import { withTimestamp } from '../shared/rxjs/operators';
 
 /**
  * Order model — represents a completed purchase.
@@ -99,6 +107,11 @@ export interface Order {
   status: 'confirmed' | 'shipped' | 'delivered';
 }
 
+export interface RevenueStats {
+  totalOrders: number;
+  totalRevenue: number;
+}
+
 @Injectable({ providedIn: 'root' })  // Q128: Singleton — order history survives navigation
 export class OrderHistoryService {
   /**
@@ -109,6 +122,49 @@ export class OrderHistoryService {
 
   /** Public read-only stream. OrderHistoryComponent binds: `orders$ | async` */
   readonly orders$ = this.ordersSubject.asObservable();
+
+  /** Q115: plain Subject emits only NEW order events (no replay). */
+  private orderAddedSubject = new Subject<Order>();
+  readonly orderAdded$ = this.orderAddedSubject.asObservable();
+
+  /** Q115: ReplaySubject(5) replays last 5 added orders to late subscribers. */
+  private recentOrdersSubject = new ReplaySubject<Order>(5);
+  readonly recentOrders$ = this.recentOrdersSubject.asObservable();
+
+  /** Q115: AsyncSubject emits once on complete (used for one-time bootstrap ready flag). */
+  private bootstrapReadySubject = new AsyncSubject<boolean>();
+  readonly bootstrapReady$ = this.bootstrapReadySubject.asObservable();
+
+  /**
+   * Q120 (scan): accumulate running totals from the orderAdded$ event stream.
+   * Starts at zero and updates incrementally as orders are added.
+   */
+  readonly revenueStats$ = this.orderAdded$.pipe(
+    scan((acc: RevenueStats, order: Order) => ({
+      totalOrders: acc.totalOrders + 1,
+      totalRevenue: acc.totalRevenue + order.total,
+    }), { totalOrders: 0, totalRevenue: 0 }),
+    startWith({ totalOrders: 0, totalRevenue: 0 }),
+
+    /**
+     * Q117 (custom operator): attach emitted timestamp for diagnostics.
+     * The timestamp is consumed by map() and then removed from public shape.
+     */
+    withTimestamp<RevenueStats>(),
+    map(({ value }) => value),
+
+    /**
+     * Q118 (shareReplay): all subscribers share one computed stream and
+     * late subscribers immediately get the latest accumulated totals.
+     */
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
+  constructor() {
+    // Service bootstrap is complete as soon as constructor finishes.
+    this.bootstrapReadySubject.next(true);
+    this.bootstrapReadySubject.complete();
+  }
 
   /**
    * Add a completed order. Called by PaymentConfirmationComponent.
@@ -134,6 +190,11 @@ export class OrderHistoryService {
     };
     const current = this.ordersSubject.getValue();  // Q115: sync snapshot of current orders
     this.ordersSubject.next([newOrder, ...current]); // Immutable: newest first
+
+    // Q115 streams with different replay behavior
+    this.orderAddedSubject.next(newOrder);
+    this.recentOrdersSubject.next(newOrder);
+
     return newOrder;
   }
 

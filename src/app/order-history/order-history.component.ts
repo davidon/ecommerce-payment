@@ -56,8 +56,9 @@
  */
 
 import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { Observable } from 'rxjs';
-import { OrderHistoryService, Order } from '../services/order-history.service';
+import { Observable, BehaviorSubject, combineLatest, of } from 'rxjs';
+import { debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
+import { OrderHistoryService, Order, RevenueStats } from '../services/order-history.service';
 
 @Component({
   selector: 'app-order-history',
@@ -75,7 +76,40 @@ export class OrderHistoryComponent {
    */
   orders$: Observable<Order[]> = this.orderHistoryService.orders$;
 
+  /** Q111: switchMap demo stream for search UI updates. */
+  private searchTerm$ = new BehaviorSubject<string>('');
+
+  /** Q112: combineLatest merges orders + search term into filtered stream. */
+  filteredOrders$: Observable<Order[]> = combineLatest([
+    this.orders$,
+    this.searchTerm$.pipe(debounceTime(200), distinctUntilChanged()),
+  ]).pipe(
+    map(([orders, term]) => {
+      const q = term.trim().toLowerCase();
+      if (!q) {
+        return orders;
+      }
+      return orders.filter((o) =>
+        o.id.toLowerCase().includes(q)
+        || o.paymentData.cardType.toLowerCase().includes(q)
+      );
+    }),
+  );
+
+  /** Q120/Q118: running stats accumulated via scan + shareReplay in service. */
+  revenueStats$: Observable<RevenueStats> = this.orderHistoryService.revenueStats$;
+
+  readonly searchState$ = this.searchTerm$.pipe(
+    debounceTime(150),
+    distinctUntilChanged(),
+    switchMap((term) => of(term.trim().length > 0 ? 'filtered' : 'all')),
+  );
+
   constructor(private orderHistoryService: OrderHistoryService) {}
+
+  setSearchTerm(value: string): void {
+    this.searchTerm$.next(value);
+  }
 
   /**
    * Q15 (trackBy): Returns order.id (string) so *ngFor can reuse DOM elements
