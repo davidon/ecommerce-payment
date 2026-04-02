@@ -173,6 +173,9 @@
 
     <p class="catalogue-meta">
       Showing {{ filteredProducts.length }} of {{ availableProducts.length }} products
+      <span *ngIf="featureFlags.showDeliveryHint">
+        • Free shipping over {{ featureFlags.freeShippingThreshold | currencyFormat }}
+      </span>
       <span *ngIf="showOnlyInStock">
         • Mode: {{ keepOutOfStockMounted ? '[hidden] (kept alive)' : '*ngIf-style filter (removed)' }}
       </span>
@@ -203,7 +206,9 @@
         </span>
 
         <!-- Q6 default slot: small delivery note -->
-        <small *ngIf="product.inStock">🚚 Free delivery on orders over $50</small>
+        <small *ngIf="product.inStock && featureFlags.showDeliveryHint">
+          🚚 Free delivery on orders over {{ featureFlags.freeShippingThreshold | currencyFormat }}
+        </small>
 
         <!-- Q6 slot 2: action button — Q5 @ContentChild queries #cardAction -->
         <button

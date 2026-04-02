@@ -83,6 +83,8 @@ import {
   ViewChildren,
   QueryList,
   AfterViewInit,
+  Inject,
+  Optional,
 } from '@angular/core';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -92,6 +94,12 @@ import { PaymentStateService } from '../credit-card-payment/payment-state.servic
 import { Product, CartItem } from '../models/product.model';
 import { ToastService } from '../services/toast.service';
 import { ProductCardComponent } from '../shared/components/product-card/product-card.component';
+import {
+  CHECKOUT_NOTIFIER,
+  CATALOG_FEATURE_FLAGS,
+  CatalogFeatureFlags,
+  CheckoutNotifier,
+} from '../core/di.tokens';
 
 @Component({
   selector: 'app-shopping-cart',
@@ -163,7 +171,9 @@ export class ShoppingCartComponent implements OnInit, AfterViewInit, OnDestroy {
   constructor(
     public cartService: CartService,    // public: accessed in template via async pipe
     private paymentState: PaymentStateService,
-    private toastService: ToastService, // Q8: triggers dynamic toast notifications
+    @Inject(CATALOG_FEATURE_FLAGS) public featureFlags: CatalogFeatureFlags,
+    @Optional() @Inject(CHECKOUT_NOTIFIER) private checkoutNotifier: CheckoutNotifier | null,
+    private toastService: ToastService,
   ) {}
 
   /**
@@ -262,7 +272,13 @@ export class ShoppingCartComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Add an available product to the cart */
   addToCart(product: Product): void {
     this.cartService.addToCart(product);
-    // Q8: show a toast notification dynamically when item is added to cart
+    // Q33 + Q35: optional token injection + useExisting alias to ToastService.
+    if (this.checkoutNotifier) {
+      this.checkoutNotifier.success(`${product.name} added to cart!`, '🛒 Cart Updated');
+      return;
+    }
+
+    // Safety fallback if CHECKOUT_NOTIFIER provider is intentionally removed.
     this.toastService.success(`${product.name} added to cart!`, '🛒 Cart Updated');
   }
 

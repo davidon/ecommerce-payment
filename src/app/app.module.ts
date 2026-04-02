@@ -107,6 +107,11 @@ import { InvoiceComponent } from './invoice/invoice.component';
 
 // Q34 / Q35: InjectionToken + default config for DI
 import { ORDER_CONFIG, DEFAULT_ORDER_CONFIG } from './models/product.model';
+import {
+  CHECKOUT_NOTIFIER,
+  CATALOG_FEATURE_FLAGS,
+  buildCatalogFeatureFlags,
+} from './core/di.tokens';
 
 // Q123 / Q124 (HTTP Interceptors): Chained via multi: true
 import { LoggingInterceptor } from './core/logging.interceptor';
@@ -114,6 +119,7 @@ import { AuthInterceptor } from './core/auth.interceptor';
 
 // Q149 (Global Error Handler): Overrides Angular's default
 import { GlobalErrorHandler } from './core/global-error-handler';
+import { ToastService } from './services/toast.service';
 
 @NgModule({
   /**
@@ -175,6 +181,17 @@ import { GlobalErrorHandler } from './core/global-error-handler';
     // Any component/service that injects ORDER_CONFIG gets DEFAULT_ORDER_CONFIG.
     // useValue -> provide a static value (vs useClass/useFactory/useExisting).
     { provide: ORDER_CONFIG, useValue: DEFAULT_ORDER_CONFIG },
+
+    // Q35: useFactory provider. Flags are derived from ORDER_CONFIG at DI time.
+    {
+      provide: CATALOG_FEATURE_FLAGS,
+      useFactory: buildCatalogFeatureFlags,
+      deps: [ORDER_CONFIG],
+    },
+
+    // Q35: useExisting provider. CHECKOUT_NOTIFIER resolves to the SAME
+    // singleton instance as ToastService (no duplicate notifier instance).
+    { provide: CHECKOUT_NOTIFIER, useExisting: ToastService },
 
     // Q149: Override Angular's default ErrorHandler with our custom GlobalErrorHandler.
     // `provide: ErrorHandler` tells Angular: "whenever someone injects ErrorHandler,
