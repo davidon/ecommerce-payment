@@ -64,9 +64,10 @@
  */
 
 import { Component, OnInit, OnDestroy, ViewContainerRef } from '@angular/core';
-import { Router, RouterOutlet, NavigationStart, NavigationEnd, NavigationCancel, NavigationError } from '@angular/router';
+import { Router, RouterOutlet, NavigationStart, NavigationEnd, NavigationCancel, NavigationError, ActivatedRoute } from '@angular/router';
+import { Title, Meta } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
-import { takeUntil, filter } from 'rxjs/operators';
+import { takeUntil, filter, map, mergeMap } from 'rxjs/operators';
 import { routeAnimations } from './core/route-animations';
 import { AppBootstrapService } from './core/app-bootstrap.service';
 import { LoadingService } from './services/loading.service';
@@ -90,7 +91,7 @@ import { ToastService } from './services/toast.service';
   animations: [routeAnimations],
 })
 export class AppComponent implements OnInit, OnDestroy {
-  title = 'credit-card-payment-app';
+  title = 'NutriVita — Cheapest Vitamins & Supplements';
   readonly bootstrapConfig$ = this.bootstrapService.config$;
 
   /**
@@ -124,6 +125,9 @@ export class AppComponent implements OnInit, OnDestroy {
     private viewContainerRef: ViewContainerRef,
     private toastService: ToastService,
     private router: Router,  // Q70: subscribe to router.events for navigation progress
+    private activatedRoute: ActivatedRoute,
+    private titleService: Title,
+    private metaService: Meta,
     public loadingService: LoadingService,
     private bootstrapService: AppBootstrapService,
   ) {}
@@ -149,6 +153,41 @@ export class AppComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$),
     ).subscribe((event) => {
       this.isNavigating = event instanceof NavigationStart;
+    });
+
+    /**
+     * SEO: Dynamic <title> and <meta description> per route.
+     *
+     * How it works:
+     *   1. On NavigationEnd, walk the activated route tree to the deepest child
+     *   2. Read `data.seo.title` and `data.seo.description` from the route config
+     *   3. Call Title.setTitle() and Meta.updateTag() to update the live DOM
+     *
+     * Why this matters for SEO:
+     *   Search engine crawlers (Googlebot) and social link previews (Facebook, Slack)
+     *   read <title> and <meta description> to display search result snippets.
+     *   Without per-page titles, every page would show the same generic title.
+     *
+     * Example route config:
+     *   { path: 'shop', data: { seo: { title: 'Shop...', description: '...' } } }
+     */
+    this.router.events.pipe(
+      filter(e => e instanceof NavigationEnd),
+      map(() => this.activatedRoute),
+      map(route => {
+        while (route.firstChild) { route = route.firstChild; }
+        return route;
+      }),
+      mergeMap(route => route.data),
+      takeUntil(this.destroy$),
+    ).subscribe(data => {
+      const seo = data['seo'];
+      if (seo?.title) {
+        this.titleService.setTitle(seo.title);
+      }
+      if (seo?.description) {
+        this.metaService.updateTag({ name: 'description', content: seo.description });
+      }
     });
   }
 

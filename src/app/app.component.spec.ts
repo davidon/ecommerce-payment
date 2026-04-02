@@ -79,7 +79,7 @@ describe('AppComponent', () => {
   });
 
   it('should have the correct title', () => {
-    expect(component.title).toBe('credit-card-payment-app');
+    expect(component.title).toBe('NutriVita — Cheapest Vitamins & Supplements');
   });
 
   it('should render the navigation component', () => {

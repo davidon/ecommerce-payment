@@ -101,6 +101,47 @@ src/app/
 | **Testing** | Component tests with `TestBed`, service mocking with `jasmine.createSpyObj`, `fakeAsync`/`tick` for async validators, directive tests with host components, pipe unit tests, `HttpTestingController` for HTTP assertions, `NO_ERRORS_SCHEMA` for shallow rendering |
 | **Lazy Loading** | `loadChildren: () => import(...)` dynamic import, `RouterModule.forChild()` in feature module, results in separate JS chunk |
 | **Security** | PAN masking (never raw card number in state), token origin allowlist (Bearer sent only to own API), open redirect prevention (returnUrl validation), production-safe logging (query params stripped, errors redacted via `isDevMode()`), password complexity (regex pattern), Angular auto-sanitization (no innerHTML bypass) |
+| **SEO** | Per-route `Title`/`Meta` services, `<meta description>` + `<meta keywords>` targeting "cheap vitamins supplements OTC", Open Graph + Twitter Card meta, JSON-LD Schema.org `WebSite` + `Organization` structured data, semantic product catalogue (vitamin/supplement names + descriptions) |
+
+---
+
+## SEO Architecture
+
+```
+index.html (static — crawled before Angular bootstraps)
+├── <title>NutriVita — Cheapest Vitamins, Supplements & OTC...</title>
+├── <meta name="description" content="Buy the cheapest vitamins...">
+├── <meta name="keywords" content="cheap vitamins, discount supplements...">
+├── <meta property="og:*" ...>          ← Facebook / LinkedIn previews
+├── <meta name="twitter:*" ...>         ← Twitter card previews
+├── <script type="application/ld+json"> ← Schema.org WebSite + Organization
+│
+└── AppComponent.ngOnInit()  (dynamic — updates on each navigation)
+    └── router.events → NavigationEnd
+        └── ActivatedRoute.data['seo']
+            ├── Title.setTitle(seo.title)
+            └── Meta.updateTag({ name: 'description', content: seo.description })
+
+Route data example:
+  { path: 'shop', data: {
+    animation: 'shop',
+    seo: {
+      title: 'Shop Cheap Vitamins & Supplements — NutriVita',
+      description: 'Browse our discount catalogue of vitamins...',
+    }
+  }}
+```
+
+### Product Catalogue (SEO-optimised)
+
+| Product | Price | Category | SEO Keywords |
+|---------|-------|----------|-------------|
+| Vitamin D3 5000 IU | $9.99 | Vitamins | vitamin D3, immune support, bone health |
+| Omega-3 Fish Oil 1000mg | $14.99 | Supplements | omega-3, EPA/DHA, heart health, brain health |
+| Daily Multivitamin | $12.49 | Vitamins | multivitamin, A-Z vitamins, daily health |
+| Probiotic 50 Billion CFU | $19.99 | Supplements | probiotic, gut health, digestive health |
+| Zinc 50mg + Vitamin C | $7.99 | OTC Health | zinc, vitamin C, immune defense |
+| Magnesium Glycinate 400mg | $16.99 | Supplements | magnesium, sleep, muscle recovery |
 
 ---
 

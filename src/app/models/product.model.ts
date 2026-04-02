@@ -83,8 +83,8 @@ export const ORDER_CONFIG = new InjectionToken<OrderConfig>('OrderConfig');
  */
 export const DEFAULT_ORDER_CONFIG: OrderConfig = {
   taxRate: 0.08,                // 8% sales tax
-  freeShippingThreshold: 100,   // Free shipping on orders $100+
-  shippingCost: 9.99,           // Flat $9.99 shipping otherwise
+  freeShippingThreshold: 50,    // Free shipping on orders $50+ (cheap vitamins = lower threshold)
+  shippingCost: 5.99,           // Flat $5.99 shipping otherwise
   currency: '$',                // US Dollar
 };
 
@@ -98,56 +98,56 @@ export const DEFAULT_ORDER_CONFIG: OrderConfig = {
 export const SAMPLE_PRODUCTS: Product[] = [
   {
     id: 1,
-    name: 'Wireless Headphones',
-    description: 'Noise-cancelling Bluetooth headphones with 30h battery',
-    price: 79.99,
-    image: '🎧',
-    category: 'Audio',
+    name: 'Vitamin D3 5000 IU',
+    description: 'High-potency sunshine vitamin for immune support & bone health, 360 softgels',
+    price: 9.99,
+    image: '☀️',
+    category: 'Vitamins',
     inStock: true,
   },
   {
     id: 2,
-    name: 'USB-C Hub',
-    description: '7-in-1 adapter with HDMI, USB 3.0, SD card, and PD charging',
-    price: 49.99,
-    image: '🔌',
-    category: 'Accessories',
+    name: 'Omega-3 Fish Oil 1000mg',
+    description: 'Triple-strength EPA/DHA for heart & brain health, 120 softgels',
+    price: 14.99,
+    image: '🐟',
+    category: 'Supplements',
     inStock: true,
   },
   {
     id: 3,
-    name: 'Mechanical Keyboard',
-    description: 'Cherry MX Blue switches, RGB backlit, full-size layout',
-    price: 129.99,
-    image: '⌨️',
-    category: 'Peripherals',
+    name: 'Daily Multivitamin',
+    description: 'Complete A-Z multivitamin with iron, zinc & B-complex, 365 tablets',
+    price: 12.49,
+    image: '💊',
+    category: 'Vitamins',
     inStock: true,
   },
   {
     id: 4,
-    name: '27" 4K Monitor',
-    description: 'IPS panel, 60Hz, USB-C input, height-adjustable stand',
-    price: 349.99,
-    image: '🖥️',
-    category: 'Displays',
+    name: 'Probiotic 50 Billion CFU',
+    description: '16-strain shelf-stable probiotic for digestive & gut health, 60 capsules',
+    price: 19.99,
+    image: '🦠',
+    category: 'Supplements',
     inStock: true,
   },
   {
     id: 5,
-    name: 'Laptop Stand',
-    description: 'Ergonomic aluminium stand with ventilation, adjustable angle',
-    price: 39.99,
-    image: '💻',
-    category: 'Accessories',
+    name: 'Zinc 50mg + Vitamin C',
+    description: 'Immune defense combo — chelated zinc with 1000mg Vitamin C, 120 capsules',
+    price: 7.99,
+    image: '🛡️',
+    category: 'OTC Health',
     inStock: true,
   },
   {
     id: 6,
-    name: 'HD Webcam',
-    description: '1080p with auto-focus, built-in mic, privacy shutter',
-    price: 69.99,
-    image: '📷',
-    category: 'Peripherals',
+    name: 'Magnesium Glycinate 400mg',
+    description: 'Highly absorbable magnesium for sleep, muscle recovery & relaxation, 180 capsules',
+    price: 16.99,
+    image: '🌙',
+    category: 'Supplements',
     inStock: false,   // Out of stock — demonstrates conditional rendering (Q7)
   },
 ];

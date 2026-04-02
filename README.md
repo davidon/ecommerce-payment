@@ -1,4 +1,4 @@
-## Credit Card Payment App — Angular Showcase
+## NutriVita — Cheapest Vitamins, Supplements & OTC Health Products Online
 
 **Date:** April 2, 2026
 
@@ -6,7 +6,9 @@
 
 ### Overview
 
-A full-featured Angular 19 application demonstrating 160+ Angular concepts through a real credit card payment flow: Login → Shop → Cart → Checkout → Payment → Processing → Confirmation → Order History → Invoice.
+A full-featured Angular 19 ecommerce application for selling **cheap vitamins, nutrition supplements, and OTC (over-the-counter) health products**. Demonstrates 160+ Angular concepts through a real payment flow: Login → Shop → Cart → Checkout → Payment → Processing → Confirmation → Order History → Invoice.
+
+**Business focus:** Discount-priced health products — Vitamin D3, Omega-3 Fish Oil, Multivitamins, Probiotics, Zinc + Vitamin C, Magnesium Glycinate — with free shipping on orders over $50.
 
 See [architect-design.md](architect-design.md) for the full project structure, feature→technology matrix, data flow diagrams, and code snippets.
 
@@ -57,6 +59,11 @@ See [architect-design.md](architect-design.md) for the full project structure, f
 | **Security** | Production-safe logging | Query params stripped; errors redacted in prod |
 | **Security** | Password complexity | Regex pattern enforces uppercase + lowercase + digit + special |
 | **Security** | XSS protection | Angular auto-sanitization; no innerHTML/bypassSecurityTrust usage |
+| **SEO** | Meta tags | `<title>`, `<meta description>`, `<meta keywords>` for vitamin/supplement keywords |
+| **SEO** | Open Graph / Twitter | `og:title`, `og:description`, `og:image`, `twitter:card` for social sharing |
+| **SEO** | JSON-LD structured data | Schema.org `WebSite` + `Organization` + `SearchAction` for rich results |
+| **SEO** | Per-route Title/Meta | Angular `Title` + `Meta` services update `<title>` and description on navigation |
+| **SEO** | Semantic product data | Vitamin/supplement catalogue with SEO-friendly names, descriptions, categories |
 
 ---
 

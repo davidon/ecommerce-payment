@@ -102,7 +102,13 @@ const routes: Routes = [
     path: 'login',
     component: LoginComponent,
     // Q143: data.animation tells [@routeAnimation] trigger which animation to play
-    data: { animation: 'login' },
+    data: {
+      animation: 'login',
+      seo: {
+        title: 'Sign In — NutriVita Vitamins & Supplements',
+        description: 'Log in to your NutriVita account to buy cheap vitamins, supplements and OTC health products online.',
+      },
+    },
   },
 
   // Shop page — protected by AuthGuard (Q125)
@@ -112,7 +118,13 @@ const routes: Routes = [
     // Q125: canActivate runs AuthGuard.canActivate() BEFORE loading ShopComponent.
     // If user is not logged in, AuthGuard returns UrlTree redirect to /login.
     canActivate: [AuthGuard],
-    data: { animation: 'shop' },
+    data: {
+      animation: 'shop',
+      seo: {
+        title: 'Shop Cheap Vitamins & Supplements — NutriVita',
+        description: 'Browse our discount catalogue of vitamins, nutrition supplements, and OTC health products. Vitamin D3, Omega-3, Multivitamins, Probiotics and more at the lowest prices.',
+      },
+    },
   },
 
   // Reviews page — protected by both class-based AuthGuard AND functional roleGuard.
@@ -125,7 +137,13 @@ const routes: Routes = [
     path: 'reviews',
     component: ProductReviewsComponent,
     canActivate: [AuthGuard, roleGuard],
-    data: { animation: 'reviews' },
+    data: {
+      animation: 'reviews',
+      seo: {
+        title: 'Customer Reviews — Vitamins & Supplements — NutriVita',
+        description: 'Read honest customer reviews on NutriVita vitamins, supplements and OTC health products. Share your experience.',
+      },
+    },
   },
 
   // Order history — LAZY LOADED (Q64/Q86)
@@ -145,7 +163,13 @@ const routes: Routes = [
     loadChildren: () => import('./order-history/order-history.module')
       .then(m => m.OrderHistoryModule),
     canActivate: [AuthGuard],
-    data: { animation: 'orders' },
+    data: {
+      animation: 'orders',
+      seo: {
+        title: 'Order History — NutriVita',
+        description: 'View your NutriVita order history. Track purchases of vitamins, supplements and OTC products.',
+      },
+    },
   },
 
   // Invoice for a specific order — protected, with route parameter
@@ -156,7 +180,13 @@ const routes: Routes = [
     path: 'invoice/:orderId',
     component: InvoiceComponent,
     canActivate: [AuthGuard],
-    data: { animation: 'invoice' },
+    data: {
+      animation: 'invoice',
+      seo: {
+        title: 'Invoice — NutriVita Order',
+        description: 'View and print your NutriVita order invoice.',
+      },
+    },
     // Q67: resolve fetches order data BEFORE InvoiceComponent renders.
     // InvoiceComponent reads the order from route.snapshot.data['order'].
     resolve: { order: orderResolver },
