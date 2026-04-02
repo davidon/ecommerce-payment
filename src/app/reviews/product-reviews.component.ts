@@ -97,8 +97,8 @@
 
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Subject, Observable } from 'rxjs';
-import { takeUntil, map } from 'rxjs/operators';
+import { Subject, Observable, BehaviorSubject, combineLatest, forkJoin, of } from 'rxjs';
+import { takeUntil, map, switchMap, debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { Product, SAMPLE_PRODUCTS } from '../models/product.model';
 import { ReviewService, ProductReview } from '../services/review.service';
 import { AuthService } from '../services/auth.service';
@@ -138,6 +138,25 @@ export class ProductReviewsComponent implements OnInit, OnDestroy {
   showReviewForm = false;    // Toggle: controls *appUnless and *ngIf in template
 
   /**
+   * Q55 (combineLatest): Combines two streams — selected product id + search term.
+   * Emits whenever EITHER changes. Used to derive filteredReviews$.
+   */
+  private selectedProductId$ = new BehaviorSubject<number | null>(null);
+
+  /** Q56 (debounceTime + distinctUntilChanged): search term stream from the input. */
+  reviewSearchTerm$ = new BehaviorSubject<string>('');
+
+  /**
+   * Q55 (combineLatest): filteredReviews$ merges product selection + search.
+   * Q53 (switchMap): when productId changes, CANCEL the in-flight inner stream
+   *   and start a fresh one. Correct for search/select — only latest result
+   *   matters. Compare: concatMap would QUEUE results (wrong for search);
+   *   mergeMap would show stale results (wrong for search);
+   *   exhaustMap would ignore new product clicks while loading (wrong here).
+   */
+  filteredReviews$!: Observable<ProductReview[]>;
+
+  /**
    * Q116: Destroy signal for takeUntil cleanup.
    * When this Subject emits, ALL subscriptions piped through takeUntil(destroy$)
    * automatically complete. Used in ngOnDestroy.
@@ -158,6 +177,64 @@ export class ProductReviewsComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // Select the first product by default so reviews show immediately
     this.selectProduct(this.products[0]);
+
+    /**
+     * Q55 (combineLatest): start a new combined stream whenever EITHER
+     * the selected product id OR the search term changes.
+     *
+     * Q53 (switchMap): when productId changes, the previous inner observable
+     * (reviews$ stream for old product) is CANCELLED and a new one starts.
+     * This ensures only the latest product's reviews are shown — no stale data.
+     *
+     * Q56 (debounceTime + distinctUntilChanged): debounce the search input
+     * to avoid refiltering on every keystroke; skip if value is unchanged.
+     */
+    this.filteredReviews$ = combineLatest([
+      this.selectedProductId$,
+      this.reviewSearchTerm$.pipe(
+        debounceTime(200),
+        distinctUntilChanged(),
+      ),
+    ]).pipe(
+      takeUntil(this.destroy$),
+      switchMap(([productId, term]) => {
+        if (productId === null) { return of([]); }
+        return this.reviewService.getReviewsForProduct(productId).pipe(
+          map((reviews) =>
+            term.trim()
+              ? reviews.filter(r =>
+                  r.title.toLowerCase().includes(term.toLowerCase()) ||
+                  r.comment.toLowerCase().includes(term.toLowerCase())
+                )
+              : reviews
+          ),
+        );
+      }),
+    );
+
+    /**
+     * Q55 (forkJoin): load MULTIPLE independent Observables in PARALLEL and wait
+     * for ALL to complete before emitting. Used here to "prefetch" review data
+     * for all products simultaneously at component startup.
+     *
+     * forkJoin vs combineLatest:
+     *   forkJoin     → waits for ALL to COMPLETE, emits one combined value.
+     *   combineLatest → emits when ANY emits, using latest from all others.
+     * forkJoin is ideal for parallel HTTP requests (each call completes once).
+     * combineLatest is ideal for live streams (BehaviorSubjects, form controls).
+     *
+     * Note: We don't store the result — this just warms up the ReviewService
+     * cache (prefill BehaviorSubjects for each product). In production you'd
+     * store it for display (e.g. review counts per product tab).
+     */
+    const warmupReviews$ = this.products.reduce((acc, product) => {
+      acc[product.id] = this.reviewService.getReviewsForProduct(product.id);
+      return acc;
+    }, {} as Record<number, Observable<ProductReview[]>>);
+
+    forkJoin(warmupReviews$)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe();  // prefetch complete
 
     // Q41 (Reactive Forms): Create form with validators
     this.reviewForm = this.fb.group({
@@ -190,6 +267,8 @@ export class ProductReviewsComponent implements OnInit, OnDestroy {
     this.selectedProduct = product;
     this.reviews$ = this.reviewService.getReviewsForProduct(product.id);
     this.averageRating$ = this.reviewService.getAverageRating(product.id);
+    // Q53/Q55: push new id to the combineLatest stream → triggers switchMap
+    this.selectedProductId$.next(product.id);
     this.showReviewForm = false;   // Reset form visibility when switching products
     this.selectedRating = 0;       // Reset star selection
   }

@@ -140,13 +140,31 @@
     <!-- Reviews list -->
     <div class="reviews-list">
       <!--
-        Q15 (trackBy): trackByReviewId ensures Angular reuses DOM elements.
-        Q58 (async pipe): `reviews$ | async` subscribes to the Observable
-        and automatically unsubscribes when the component is destroyed.
-        [appHighlight]="'#f5f3ff'" — attribute directive that changes
-        background on hover (defined in shared/directives/highlight.directive.ts).
+        Q53/Q55: search input \u2014 term pushed into reviewSearchTerm$ BehaviorSubject.
+        combineLatest([selectedProductId$, reviewSearchTerm$]) + switchMap
+        produces filteredReviews$. switchMap cancels the stale inner stream
+        when product selection changes, so you never see reviews for the
+        wrong product.
       -->
-      <div *ngFor="let review of reviews$ | async; trackBy: trackByReviewId"
+      <div class="review-search">
+        <input
+          type="search"
+          placeholder="Search reviews by title or content…"
+          [value]="reviewSearchTerm$ | async"
+          (input)="reviewSearchTerm$.next($any($event.target).value)"
+          class="review-search-input"
+        />
+      </div>
+
+      <!--
+        Q53 (switchMap via filteredReviews$) + Q55 (combineLatest result):
+        Uses filteredReviews$ instead of reviews$ \u2014 the combined stream that
+        merges product id + search term and cancels stale emissions.
+        Q15 (trackBy): trackByReviewId ensures Angular reuses DOM elements.
+        Q58 (async pipe): subscribes, auto-unsubscribes on destroy.
+        [appHighlight]=... \u2014 attribute directive hover highlight.
+      -->
+      <div *ngFor="let review of filteredReviews$ | async; trackBy: trackByReviewId"
            class="review-card" [appHighlight]="'#f5f3ff'">
         <div class="review-header">
           <div class="reviewer-info">
@@ -179,7 +197,7 @@
         (reviews$ | async)?.length — safe navigation: if reviews$ hasn't
         emitted yet, ?.length returns undefined instead of throwing.
       -->
-      <ng-container *ngIf="(reviews$ | async)?.length === 0">
+      <ng-container *ngIf="(filteredReviews$ | async)?.length === 0">
         <div class="no-reviews">
           <p>No reviews yet. Be the first to review this product!</p>
         </div>

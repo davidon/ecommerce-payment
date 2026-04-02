@@ -260,3 +260,22 @@
   color: #9ca3af;
   font-size: 14px;
 }
+
+/* ─── Review search (Q53/Q55) ─────────────────────────── */
+.review-search {
+  margin-bottom: 14px;
+
+  .review-search-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 13px;
+
+    &:focus {
+      outline: none;
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+  }
+}
