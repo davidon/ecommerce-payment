@@ -6,7 +6,7 @@
   <h2>Processing Payment</h2>
 
   <!-- Status message updates as processing progresses -->
-  <p class="status-message">{{ statusMessage }}</p>
+  <p #statusMessageEl class="status-message">{{ statusMessage }}</p>
 
   <!-- Progress bar — reads progress from the shared service via subscription -->
   <div class="progress-bar-container">

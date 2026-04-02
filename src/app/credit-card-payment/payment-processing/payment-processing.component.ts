@@ -1,4 +1,14 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  NgZone,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { Subscription } from 'rxjs';
 import { PaymentStateService } from '../payment-state.service';
 
@@ -29,24 +39,49 @@ import { PaymentStateService } from '../payment-state.service';
   templateUrl: './payment-processing.component.html',
   styleUrls: ['./payment-processing.component.scss'],
   standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PaymentProcessingComponent implements OnInit, OnDestroy {
+export class PaymentProcessingComponent implements OnInit, AfterViewInit, OnDestroy {
   progress: number = 0;
   statusMessage: string = 'Connecting to payment gateway...';
   private subscription!: Subscription;
   private timer: ReturnType<typeof setInterval> | null = null;
 
+  /**
+   * Q88: static false (default) ViewChild is available in ngAfterViewInit.
+   * We use it to set a11y attributes once the view has rendered.
+   */
+  @ViewChild('statusMessageEl') statusMessageEl?: ElementRef<HTMLElement>;
+
   /** Inject the shared service — same singleton instance used by all 3 pages */
-  constructor(private paymentState: PaymentStateService) {}
+  constructor(
+    private paymentState: PaymentStateService,
+    private cdr: ChangeDetectorRef,
+    private ngZone: NgZone,
+  ) {}
 
   ngOnInit(): void {
     // READ from service: subscribe to progress updates
     this.subscription = this.paymentState.progress$.subscribe(
-      (value: number) => { this.progress = value; }
+      (value: number) => {
+        this.progress = value;
+
+        /**
+         * Q89: markForCheck() schedules this OnPush component for the next
+         * CD pass. Cheaper than detectChanges() for frequent updates.
+         */
+        this.cdr.markForCheck();
+      }
     );
 
     // Simulate processing: increment progress over ~3 seconds
     this.simulateProcessing();
+  }
+
+  ngAfterViewInit(): void {
+    if (this.statusMessageEl) {
+      this.statusMessageEl.nativeElement.setAttribute('aria-live', 'polite');
+    }
   }
 
   ngOnDestroy(): void {
@@ -63,31 +98,48 @@ export class PaymentProcessingComponent implements OnInit, OnDestroy {
     const totalDuration: number = 3000;  // 3 seconds total
     const interval: number = 100;        // update every 100ms
 
-    this.timer = setInterval(() => {
-      elapsed += interval;
-      const percent: number = Math.min(Math.round((elapsed / totalDuration) * 100), 100);
+    /**
+     * Q89: runOutsideAngular avoids triggering global change detection for
+     * every timer tick. We manually mark this component for check.
+     */
+    this.ngZone.runOutsideAngular(() => {
+      this.timer = setInterval(() => {
+        elapsed += interval;
+        const percent: number = Math.min(Math.round((elapsed / totalDuration) * 100), 100);
 
-      // WRITE to service: update progress so any subscriber can read it
-      this.paymentState.updateProgress(percent);
+        // WRITE to service: update progress so any subscriber can read it
+        this.paymentState.updateProgress(percent);
 
-      // Update status message at milestones
-      if (percent < 30) {
-        this.statusMessage = 'Connecting to payment gateway...';
-      } else if (percent < 60) {
-        this.statusMessage = 'Verifying card details...';
-      } else if (percent < 90) {
-        this.statusMessage = 'Processing payment...';
-      } else {
-        this.statusMessage = 'Finalizing transaction...';
-      }
+        // Update status message at milestones
+        if (percent < 30) {
+          this.statusMessage = 'Connecting to payment gateway...';
+        } else if (percent < 60) {
+          this.statusMessage = 'Verifying card details...';
+        } else if (percent < 90) {
+          this.statusMessage = 'Processing payment...';
+        } else {
+          this.statusMessage = 'Finalizing transaction...';
+        }
 
-      if (percent >= 100) {
-        if (this.timer) { clearInterval(this.timer); }
-        // Small delay after 100% before moving to confirmation
-        setTimeout(() => {
-          this.paymentState.completeProcessing();
-        }, 500);
-      }
-    }, interval);
+        this.cdr.markForCheck();
+
+        if (percent >= 100) {
+          if (this.timer) { clearInterval(this.timer); }
+
+          // Re-enter Angular zone for router navigation side effects.
+          setTimeout(() => {
+            this.ngZone.run(() => {
+              this.paymentState.completeProcessing();
+
+              /**
+               * Q89: detectChanges() runs an immediate local check.
+               * Used once at completion to flush final 100% state instantly.
+               */
+              this.cdr.detectChanges();
+            });
+          }, 500);
+        }
+      }, interval);
+    });
   }
 }
