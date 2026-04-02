@@ -68,6 +68,7 @@ import { Router, RouterOutlet, NavigationStart, NavigationEnd, NavigationCancel,
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
 import { routeAnimations } from './core/route-animations';
+import { LoadingService } from './services/loading.service';
 import { ToastService } from './services/toast.service';
 
 @Component({
@@ -121,6 +122,7 @@ export class AppComponent implements OnInit, OnDestroy {
     private viewContainerRef: ViewContainerRef,
     private toastService: ToastService,
     private router: Router,  // Q70: subscribe to router.events for navigation progress
+    public loadingService: LoadingService,
   ) {}
 
   ngOnInit(): void {

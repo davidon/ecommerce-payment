@@ -116,6 +116,7 @@ import {
 // Q123 / Q124 (HTTP Interceptors): Chained via multi: true
 import { LoggingInterceptor } from './core/logging.interceptor';
 import { AuthInterceptor } from './core/auth.interceptor';
+import { LoadingInterceptor } from './core/loading.interceptor';
 
 // Q149 (Global Error Handler): Overrides Angular's default
 import { GlobalErrorHandler } from './core/global-error-handler';
@@ -205,6 +206,7 @@ import { ToastService } from './services/toast.service';
     //                Responses flow Server -> Auth -> Logging.
     { provide: HTTP_INTERCEPTORS, useClass: LoggingInterceptor, multi: true },
     { provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true },
+    { provide: HTTP_INTERCEPTORS, useClass: LoadingInterceptor, multi: true },
   ],
 
   /**

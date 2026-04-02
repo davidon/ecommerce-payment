@@ -24,6 +24,11 @@
      It conditionally shows/hides based on authService.isLoggedIn$ (Q58 async pipe). -->
 <app-navigation></app-navigation>
 
+<!-- Q75: global HTTP loading indicator from LoadingInterceptor + LoadingService -->
+<div class="http-loading-overlay" *ngIf="loadingService.loading$ | async">
+  <div class="http-spinner" aria-label="Loading"></div>
+</div>
+
 <!--
   Q70 (router.events): slim top progress bar shown while a route navigation
   is in flight (NavigationStart → NavigationEnd/Cancel/Error).
