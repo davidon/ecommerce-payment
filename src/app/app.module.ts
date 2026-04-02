@@ -103,6 +103,7 @@ import { LoginComponent } from './login/login.component';
 import { ShopComponent } from './shop/shop.component';
 import { ProductReviewsComponent } from './reviews/product-reviews.component';
 import { InvoiceComponent } from './invoice/invoice.component';
+import { MerchantSelectComponent } from './merchant-select/merchant-select.component';
 
 // Q34 / Q35: InjectionToken + default config for DI
 import { ORDER_CONFIG, DEFAULT_ORDER_CONFIG } from './models/product.model';
@@ -134,11 +135,12 @@ import { AppBootstrapService, initAppBootstrap } from './core/app-bootstrap.serv
    */
   declarations: [
     AppComponent,                // Root component - shell with <router-outlet> (Q1)
-    LoginComponent,              // Q125: Login page (public auth entry point)
+    LoginComponent,              // Q125: Login page (per-merchant auth entry point)
     ShopComponent,               // Multi-step purchase flow container (Q13, Q58)
     ShoppingCartComponent,       // Step 1: Cart display
     CheckoutComponent,           // Step 2: Shipping address form
     ProductReviewsComponent,     // Browse & submit product reviews (Q101, Q108)
+    MerchantSelectComponent,     // Landing page: merchant selection
     // OrderHistoryComponent — MOVED to OrderHistoryModule (Q64: lazy-loaded)
     InvoiceComponent,            // Printable invoice (Q142 route params)
   ],

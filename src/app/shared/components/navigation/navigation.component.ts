@@ -58,6 +58,7 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { CartService } from '../../../services/cart.service';
+import { MerchantService } from '../../../services/merchant.service';
 
 @Component({
   selector: 'app-navigation',
@@ -88,6 +89,7 @@ export class NavigationComponent {
   constructor(
     public authService: AuthService,   // Q128: providedIn:'root' → singleton across app
     public cartService: CartService,   // Q128: providedIn:'root' → same cart everywhere
+    public merchantService: MerchantService, // Active merchant for route building
     private router: Router,            // Angular's Router service for navigation
   ) {}
 
@@ -107,7 +109,12 @@ export class NavigationComponent {
    *   Both produce the same client-side navigation result.
    */
   logout(): void {
+    const slug = this.merchantService.getActiveSlug();
     this.authService.logout();
-    this.router.navigate(['/login']);
+    if (slug) {
+      this.router.navigate(['/m', slug, 'login']);
+    } else {
+      this.router.navigate(['/']);
+    }
   }
 }

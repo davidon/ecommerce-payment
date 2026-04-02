@@ -43,6 +43,7 @@ import { ActivatedRouteSnapshot, ResolveFn, Router } from '@angular/router';
 import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { OrderHistoryService, Order } from '../services/order-history.service';
+import { MerchantService } from '../services/merchant.service';
 
 /**
  * Q67: ResolveFn<Order | null> — functional resolver (Angular 14+ style).
@@ -57,32 +58,29 @@ export const orderResolver: ResolveFn<Order | null> = (
   route: ActivatedRouteSnapshot,
 ): Observable<Order | null> => {
   const orderService = inject(OrderHistoryService);
+  const merchantService = inject(MerchantService);
   const router = inject(Router);
+
+  const slug = merchantService.getActiveSlug();
+  const ordersPath = slug ? ['/m', slug, 'orders'] : ['/'];
 
   // Q62: read the dynamic :orderId segment from the route
   const orderId = route.paramMap.get('orderId');
 
   if (!orderId) {
-    // No ID in the URL — redirect to order list
-    router.navigate(['/orders']);
+    router.navigate(ordersPath);
     return of(null);
   }
 
-  // OrderHistoryService is synchronous (in-memory BehaviorSubject),
-  // so we wrap in of() to satisfy the Observable<Order | null> return type.
-  // In production this would be an HTTP call (Observable from HttpClient).
   return of(orderService.getOrderById(orderId) ?? null).pipe(
     map((order) => {
       if (!order) {
-        // Order not found — redirect to order history
-        router.navigate(['/orders']);
+        router.navigate(ordersPath);
       }
       return order;
     }),
-    // Q57 (catchError): if something throws (e.g., service not initialized),
-    // recover gracefully instead of breaking the router navigation.
     catchError(() => {
-      router.navigate(['/orders']);
+      router.navigate(ordersPath);
       return of(null);
     }),
   );

@@ -1,0 +1,24 @@
+<div class="merchant-select-page">
+  <div class="hero">
+    <h1>🛒 Welcome to the Marketplace</h1>
+    <p>Choose a merchant to start shopping</p>
+  </div>
+
+  <div class="merchant-grid">
+    <a *ngFor="let merchant of merchants$ | async; trackBy: trackByMerchant"
+       [routerLink]="['/m', merchant.slug, 'login']"
+       class="merchant-card"
+       [style.border-color]="merchant.primaryColor">
+      <div class="merchant-logo" [style.background-color]="merchant.primaryColor + '20'">
+        {{ merchant.logo }}
+      </div>
+      <h3>{{ merchant.name }}</h3>
+      <p>{{ merchant.description }}</p>
+      <span class="product-count">{{ merchant.products.length }} products</span>
+    </a>
+  </div>
+
+  <div class="admin-link">
+    <a routerLink="/admin/login">🔧 Admin Portal</a>
+  </div>
+</div>

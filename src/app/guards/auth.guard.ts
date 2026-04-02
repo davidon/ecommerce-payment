@@ -90,6 +90,7 @@ import {
   RouterStateSnapshot, Router, UrlTree,
 } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { MerchantService } from '../services/merchant.service';
 
 /**
  * @Injectable({ providedIn: 'root' }):
@@ -105,53 +106,37 @@ export class AuthGuard implements CanActivate {
    */
   constructor(
     private authService: AuthService,
+    private merchantService: MerchantService,
     private router: Router,
   ) {}
 
-  /**
-   * Called by the Router before activating a protected route.
-   *
-   * @param route  — The ActivatedRouteSnapshot of the route being navigated TO.
-   *                  Contains path params (route.params), query params (route.queryParams),
-   *                  and static data (route.data) from the route config.
-   * @param state  — The RouterStateSnapshot, which includes state.url — the FULL
-   *                  URL the user is trying to visit (e.g., '/orders').
-   *                  We pass this as returnUrl so LoginComponent can redirect back.
-   *
-   * @returns true to allow, or UrlTree to redirect.
-   */
   canActivate(
     route: ActivatedRouteSnapshot,
     state: RouterStateSnapshot,
   ): boolean | UrlTree {
+    // Determine the merchant slug from the route params (works for /m/:merchantSlug/... routes)
+    const merchantSlug = route.paramMap.get('merchantSlug')
+      ?? route.parent?.paramMap.get('merchantSlug')
+      ?? this.merchantService.getActiveSlug();
+
     if (!this.authService.isLoggedIn()) {
-      // User is NOT logged in → redirect to /login.
-      // createUrlTree builds a UrlTree (an instruction for the router) — more
-      // reliable than returning false because it actively navigates somewhere.
-      //
-      // queryParams: { returnUrl: state.url }:
-      //   Passes the intended destination as a query parameter so LoginComponent
-      //   can redirect the user BACK to this page after successful login.
-      //   Example: /orders → /login?returnUrl=%2Forders
-      return this.router.createUrlTree(['/login'], {
+      // Redirect to merchant-specific login with returnUrl
+      const loginPath = merchantSlug ? ['/m', merchantSlug, 'login'] : ['/'];
+      return this.router.createUrlTree(loginPath, {
         queryParams: { returnUrl: state.url },
       });
     }
 
-    // Q142 (route data): Optional role-based access check.
-    // If the route config includes { data: { role: 'admin' } },
-    // only users with that role can access it.
+    // Role-based access check
     const requiredRole = route.data['role'] as string | undefined;
     if (requiredRole) {
       const user = this.authService.getUser();
-      // user?.role — optional chaining: if user is null, evaluates to undefined
-      // If the user's role doesn't match → redirect to /shop instead of /login
-      // (because they ARE logged in, just not authorised for this route)
       if (user?.role !== requiredRole) {
-        return this.router.createUrlTree(['/shop']);
+        const shopPath = merchantSlug ? ['/m', merchantSlug, 'shop'] : ['/'];
+        return this.router.createUrlTree(shopPath);
       }
     }
 
-    return true;  // User is logged in (and has the required role if any) → allow
+    return true;
   }
 }

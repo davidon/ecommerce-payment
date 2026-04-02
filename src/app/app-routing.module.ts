@@ -80,127 +80,99 @@ import { LoginComponent } from './login/login.component';
 import { ShopComponent } from './shop/shop.component';
 import { ProductReviewsComponent } from './reviews/product-reviews.component';
 import { InvoiceComponent } from './invoice/invoice.component';
+import { MerchantSelectComponent } from './merchant-select/merchant-select.component';
 import { AuthGuard } from './guards/auth.guard';
 import { roleGuard } from './guards/role.guard';
 import { orderResolver } from './core/order.resolver';
+import { merchantResolver } from './core/merchant.resolver';
 
 /**
- * Routes array — Each object maps a URL path to a component.
+ * Routes array — Multi-Merchant Architecture
  *
- * Route object properties:
- *   path:        URL segment (e.g., 'shop' matches /shop)
- *   component:   The Angular component to render at this route
- *   canActivate: Array of guards that must return true before component loads (Q125)
- *   data:        Static data passed to the route (accessible via ActivatedRoute)
- *   redirectTo:  URL to redirect to (used with pathMatch)
- *   pathMatch:   'full' → match only when ENTIRE URL equals path
- *                'prefix' → match when URL STARTS WITH path (default)
+ * Route structure:
+ *   /                           → Merchant selection page (public)
+ *   /m/:merchantSlug/login      → Merchant-specific login
+ *   /m/:merchantSlug/shop       → Merchant-specific shop
+ *   /m/:merchantSlug/reviews    → Merchant-specific reviews
+ *   /m/:merchantSlug/orders     → Merchant-specific order history
+ *   /m/:merchantSlug/invoice/:orderId → Merchant-specific invoice
+ *   /admin/...                  → Admin portal (lazy-loaded)
+ *
+ * The :merchantSlug param is resolved by merchantResolver, which
+ * sets the active merchant in MerchantService before any child
+ * component loads.
  */
 const routes: Routes = [
-  // Login page — no guard needed (public page)
+  // Merchant selection — landing page (public)
   {
-    path: 'login',
-    component: LoginComponent,
-    // Q143: data.animation tells [@routeAnimation] trigger which animation to play
-    data: {
-      animation: 'login',
-      seo: {
-        title: 'Sign In — NutriVita Vitamins & Supplements',
-        description: 'Log in to your NutriVita account to buy cheap vitamins, supplements and OTC health products online.',
-      },
-    },
+    path: '',
+    component: MerchantSelectComponent,
+    pathMatch: 'full',
+    data: { animation: 'home' },
   },
 
-  // Shop page — protected by AuthGuard (Q125)
+  // ─── Multi-Merchant Routes: /m/:merchantSlug/... ───
+  // merchantResolver runs first, validates the slug, and sets the active merchant.
+  // All child routes inherit the resolved merchant data.
   {
-    path: 'shop',
-    component: ShopComponent,
-    // Q125: canActivate runs AuthGuard.canActivate() BEFORE loading ShopComponent.
-    // If user is not logged in, AuthGuard returns UrlTree redirect to /login.
-    canActivate: [AuthGuard],
-    data: {
-      animation: 'shop',
-      seo: {
-        title: 'Shop Cheap Vitamins & Supplements — NutriVita',
-        description: 'Browse our discount catalogue of vitamins, nutrition supplements, and OTC health products. Vitamin D3, Omega-3, Multivitamins, Probiotics and more at the lowest prices.',
+    path: 'm/:merchantSlug',
+    resolve: { merchant: merchantResolver },
+    children: [
+      // Merchant-specific login (public)
+      {
+        path: 'login',
+        component: LoginComponent,
+        data: { animation: 'login' },
       },
-    },
+
+      // Merchant-specific shop (protected)
+      {
+        path: 'shop',
+        component: ShopComponent,
+        canActivate: [AuthGuard],
+        data: { animation: 'shop' },
+      },
+
+      // Merchant-specific reviews (protected)
+      {
+        path: 'reviews',
+        component: ProductReviewsComponent,
+        canActivate: [AuthGuard, roleGuard],
+        data: { animation: 'reviews' },
+      },
+
+      // Merchant-specific order history (lazy-loaded)
+      {
+        path: 'orders',
+        loadChildren: () => import('./order-history/order-history.module')
+          .then(m => m.OrderHistoryModule),
+        canActivate: [AuthGuard],
+        data: { animation: 'orders' },
+      },
+
+      // Merchant-specific invoice
+      {
+        path: 'invoice/:orderId',
+        component: InvoiceComponent,
+        canActivate: [AuthGuard],
+        data: { animation: 'invoice' },
+        resolve: { order: orderResolver },
+      },
+
+      // Default within merchant → login
+      { path: '', redirectTo: 'login', pathMatch: 'full' },
+    ],
   },
 
-  // Reviews page — protected by both class-based AuthGuard AND functional roleGuard.
-  // Q125/Q150: Demonstrates mixing class-based + functional guards on the same route.
-  // AuthGuard (class): checks login state via constructor DI.
-  // roleGuard (function): uses inject() for DI — no class needed.
-  // Both must return true for the route to activate.
-  // Note: roleGuard also performs auth check, but AuthGuard is kept for demonstration.
+  // ─── Admin Portal (lazy-loaded) ───
   {
-    path: 'reviews',
-    component: ProductReviewsComponent,
-    canActivate: [AuthGuard, roleGuard],
-    data: {
-      animation: 'reviews',
-      seo: {
-        title: 'Customer Reviews — Vitamins & Supplements — NutriVita',
-        description: 'Read honest customer reviews on NutriVita vitamins, supplements and OTC health products. Share your experience.',
-      },
-    },
+    path: 'admin',
+    loadChildren: () => import('./admin/admin.module').then(m => m.AdminModule),
+    data: { animation: 'admin' },
   },
 
-  // Order history — LAZY LOADED (Q64/Q86)
-  // loadChildren tells Angular: "Don't load OrderHistoryModule in the main bundle.
-  // Instead, create a separate chunk and load it only when the user navigates to /orders."
-  // This reduces the initial bundle size — users who never visit /orders never download this code.
-  //
-  // Q64 dynamic import syntax:
-  //   () => import('./path/to/module') returns a Promise<Module>
-  //   .then(m => m.OrderHistoryModule) extracts the module class from the chunk
-  //
-  // vs. Eager loading (what we had before):
-  //   { path: 'orders', component: OrderHistoryComponent }
-  //   → OrderHistoryComponent is in the initial bundle, loaded at startup
-  {
-    path: 'orders',
-    loadChildren: () => import('./order-history/order-history.module')
-      .then(m => m.OrderHistoryModule),
-    canActivate: [AuthGuard],
-    data: {
-      animation: 'orders',
-      seo: {
-        title: 'Order History — NutriVita',
-        description: 'View your NutriVita order history. Track purchases of vitamins, supplements and OTC products.',
-      },
-    },
-  },
-
-  // Invoice for a specific order — protected, with route parameter
-  {
-    // Q142: `:orderId` is a dynamic route parameter.
-    // URL /invoice/abc-123 → route.snapshot.params['orderId'] === 'abc-123'
-    // The colon `:` tells Angular this segment is a variable, not a literal path.
-    path: 'invoice/:orderId',
-    component: InvoiceComponent,
-    canActivate: [AuthGuard],
-    data: {
-      animation: 'invoice',
-      seo: {
-        title: 'Invoice — NutriVita Order',
-        description: 'View and print your NutriVita order invoice.',
-      },
-    },
-    // Q67: resolve fetches order data BEFORE InvoiceComponent renders.
-    // InvoiceComponent reads the order from route.snapshot.data['order'].
-    resolve: { order: orderResolver },
-  },
-
-  // Default redirect — empty path '' redirects to /login.
-  // pathMatch: 'full' means the ENTIRE URL must be '' (empty) for this to match.
-  // Without 'full', it would match EVERY URL since every URL starts with ''.
-  { path: '', redirectTo: 'login', pathMatch: 'full' },
-
-  // Wildcard route — catches any unmatched URL and redirects to /login.
-  // '**' matches everything. This MUST be last because Angular checks routes
-  // in order — if this were first, it would match before any other route.
-  { path: '**', redirectTo: 'login' },
+  // Wildcard → merchant selection
+  { path: '**', redirectTo: '' },
 ];
 
 @NgModule({

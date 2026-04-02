@@ -63,6 +63,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { MerchantService } from '../services/merchant.service';
 
 /**
  * Q150/Q65: Functional CanActivate guard using inject().
@@ -82,26 +83,29 @@ import { AuthService } from '../services/auth.service';
  *   - Composable with other functions via wrapper patterns
  */
 export const roleGuard: CanActivateFn = (route, state) => {
-  // Q150: inject() retrieves dependencies from the injection context.
-  // This is equivalent to constructor(private authService: AuthService)
-  // but without needing a class declaration.
   const authService = inject(AuthService);
+  const merchantService = inject(MerchantService);
   const router = inject(Router);
 
-  // First check authentication (same logic as AuthGuard)
+  const slug = route.paramMap.get('merchantSlug')
+    ?? route.parent?.paramMap.get('merchantSlug')
+    ?? merchantService.getActiveSlug();
+
+  // First check authentication
   if (!authService.isLoggedIn()) {
-    return router.createUrlTree(['/login'], {
+    const loginPath = slug ? ['/m', slug, 'login'] : ['/'];
+    return router.createUrlTree(loginPath, {
       queryParams: { returnUrl: state.url },
     });
   }
 
-  // Then check role from static route data (Q142)
+  // Then check role from static route data
   const requiredRole = route.data['role'] as string | undefined;
   if (requiredRole) {
     const user = authService.getUser();
     if (user?.role !== requiredRole) {
-      // User is logged in but doesn't have the required role → redirect to shop
-      return router.createUrlTree(['/shop']);
+      const shopPath = slug ? ['/m', slug, 'shop'] : ['/'];
+      return router.createUrlTree(shopPath);
     }
   }
 

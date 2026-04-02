@@ -81,12 +81,12 @@
   <!-- Actions -->
   <div class="invoice-actions no-print">
     <button class="print-btn" (click)="printInvoice()">🖨️ Print Invoice</button>
-    <a routerLink="/orders" class="back-link">← Back to Orders</a>
+    <a [routerLink]="['/m', merchantSlug, 'orders']" class="back-link">← Back to Orders</a>
   </div>
 </div>
 
 <!-- No order found -->
 <div *ngIf="!order" class="not-found">
   <h2>Order not found</h2>
-  <a routerLink="/orders">← Back to Orders</a>
+  <a [routerLink]="['/m', merchantSlug, 'orders']">← Back to Orders</a>
 </div>

@@ -7,9 +7,12 @@
     Q13  (*ngIf):           Conditional error banner rendering
 -->
 <div class="login-card">
-  <div class="login-icon">🔐</div>
-  <h2>Sign In</h2>
-  <p class="subtitle">Enter any username & password to continue</p>
+  <div class="login-icon" *ngIf="merchant">{{ merchant.logo }}</div>
+  <div class="login-icon" *ngIf="!merchant">🔐</div>
+  <h2 *ngIf="merchant">{{ merchant.name }}</h2>
+  <h2 *ngIf="!merchant">Sign In</h2>
+  <p class="subtitle" *ngIf="merchant">Sign in to {{ merchant.name }}</p>
+  <p class="subtitle" *ngIf="!merchant">Enter any username & password to continue</p>
 
   <!--
     Q41 (Reactive Forms): [formGroup]="loginForm" connects this <form> element

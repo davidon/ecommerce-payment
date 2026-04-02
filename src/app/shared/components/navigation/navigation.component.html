@@ -23,19 +23,15 @@
      This is also an OnPush trigger (trigger 3) — when isLoggedIn$ emits,
      Angular knows to re-check this component's template (Q137). -->
 <nav class="main-nav" *ngIf="authService.isLoggedIn$ | async">
-  <div class="nav-brand">� NutriVita</div>
+  <div class="nav-brand" *ngIf="merchantService.activeMerchant$ | async as merchant">
+    {{ merchant.logo }} {{ merchant.name }}
+  </div>
+  <div class="nav-brand" *ngIf="!(merchantService.activeMerchant$ | async)">🛒 Marketplace</div>
 
-  <div class="nav-links">
-    <!-- Q142 (routerLink): Declarative client-side navigation.
-         routerLink="/shop" → navigates to /shop route without page reload.
-         Equivalent to: this.router.navigate(['/shop']) in TypeScript.
-
-         Q143 (routerLinkActive): "active" CSS class is added when the current
-         URL matches this routerLink. Angular handles matching automatically.
-         The class is removed when you navigate away. -->
-    <a routerLink="/shop" routerLinkActive="active">🛒 Shop</a>
-    <a routerLink="/reviews" routerLinkActive="active">📝 Reviews</a>
-    <a routerLink="/orders" routerLinkActive="active">📋 Orders</a>
+  <div class="nav-links" *ngIf="merchantService.activeMerchant$ | async as merchant">
+    <a [routerLink]="['/m', merchant.slug, 'shop']" routerLinkActive="active">🛒 Shop</a>
+    <a [routerLink]="['/m', merchant.slug, 'reviews']" routerLinkActive="active">📝 Reviews</a>
+    <a [routerLink]="['/m', merchant.slug, 'orders']" routerLinkActive="active">📋 Orders</a>
   </div>
 
   <div class="nav-right">

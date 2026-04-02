@@ -107,6 +107,8 @@ import { Component } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { MerchantService } from '../services/merchant.service';
+import { Merchant } from '../models/merchant.model';
 
 @Component({
   selector: 'app-login',
@@ -121,15 +123,22 @@ export class LoginComponent {
   /** Error message shown on failed login attempt (cleared on next attempt). */
   errorMessage = '';
 
+  /** Active merchant from route — determines branding and redirect target */
+  merchant: Merchant | null = null;
+
   constructor(
     private fb: FormBuilder,       // Q41: Creates FormGroup/FormControl instances
     private authService: AuthService,
+    private merchantService: MerchantService,
     private router: Router,        // Q142: Programmatic navigation
     private route: ActivatedRoute, // Q142: Access route query params
   ) {
-    // If already logged in, skip login page entirely → redirect to /shop
-    if (this.authService.isLoggedIn()) {
-      this.router.navigate(['/shop']);
+    // Read the active merchant set by merchantResolver
+    this.merchant = this.merchantService.getActiveMerchant();
+
+    // If already logged in, skip login page → redirect to merchant's shop
+    if (this.authService.isLoggedIn() && this.merchant) {
+      this.router.navigate(['/m', this.merchant.slug, 'shop']);
     }
 
     /**
@@ -178,19 +187,14 @@ export class LoginComponent {
 
     if (success) {
       // Q142 (queryParams): Read returnUrl set by AuthGuard's redirect.
-      // route.snapshot.queryParams is a simple object: { returnUrl: '/orders' }
-      // If no returnUrl → default to '/shop'
-      const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/shop';
+      const slug = this.merchant?.slug ?? '';
+      const defaultUrl = slug ? `/m/${slug}/shop` : '/';
+      const returnUrl = this.route.snapshot.queryParams['returnUrl'] || defaultUrl;
 
       // SECURITY (Open Redirect Prevention — OWASP A01):
       // Validate that returnUrl is a relative path within our app.
-      // Without this, an attacker could craft: /login?returnUrl=https://evil.com
-      // and the router would navigate away after login.
-      //
-      //   UNSAFE:  returnUrl = 'https://evil.com/steal-session'
-      //   SAFE:    returnUrl = '/orders'
       const isSafeUrl = returnUrl.startsWith('/') && !returnUrl.startsWith('//');
-      this.router.navigateByUrl(isSafeUrl ? returnUrl : '/shop');
+      this.router.navigateByUrl(isSafeUrl ? returnUrl : defaultUrl);
     } else {
       this.errorMessage = 'Invalid username or password';
     }

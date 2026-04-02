@@ -43,6 +43,7 @@ import {
   OrderConfig, ORDER_CONFIG,
   SAMPLE_PRODUCTS,
 } from '../models/product.model';
+import { MerchantService } from './merchant.service';
 
 @Injectable({ providedIn: 'root' })
 export class CartService {
@@ -112,8 +113,11 @@ export class CartService {
     }),
   );
 
-  /** Full product catalogue — exposed so shopping cart can display available products */
-  readonly products: Product[] = SAMPLE_PRODUCTS;
+  /** Full product catalogue — merchant-scoped via MerchantService */
+  get products(): Product[] {
+    const merchant = this.merchantService.getActiveMerchant();
+    return merchant?.products ?? SAMPLE_PRODUCTS;
+  }
 
   /**
    * Constructor — DI only (Q82).
@@ -121,15 +125,28 @@ export class CartService {
    * @Inject(ORDER_CONFIG) demonstrates injecting an InjectionToken (Q34).
    * The actual config values come from AppModule's providers array (Q35 useValue).
    *
-   * We initialise the cart with 2 sample items so the demo has data on load.
+   * Cart starts empty — items are added when user enters a merchant's shop.
    */
-  constructor(@Inject(ORDER_CONFIG) private config: OrderConfig) {
-    // Pre-populate cart with 2 items for demo purposes
-    const initialCart: CartItem[] = [
-      { product: SAMPLE_PRODUCTS[0], quantity: 1 },  // Wireless Headphones
-      { product: SAMPLE_PRODUCTS[2], quantity: 1 },  // Mechanical Keyboard
-    ];
-    this.cartItemsSubject.next(initialCart);
+  constructor(
+    @Inject(ORDER_CONFIG) private config: OrderConfig,
+    private merchantService: MerchantService,
+  ) {
+    // Subscribe to active merchant changes to reset cart when switching merchants
+    this.merchantService.activeMerchant$.subscribe(merchant => {
+      if (merchant) {
+        // Reset cart when merchant changes — pre-populate with first 2 products
+        const products = merchant.products;
+        const initialCart: CartItem[] = products.length >= 2
+          ? [
+              { product: products[0], quantity: 1 },
+              { product: products[Math.min(2, products.length - 1)], quantity: 1 },
+            ]
+          : products.length === 1
+            ? [{ product: products[0], quantity: 1 }]
+            : [];
+        this.cartItemsSubject.next(initialCart);
+      }
+    });
   }
 
   // ═══════════════════════════════════════════════════════════

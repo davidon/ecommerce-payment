@@ -68,6 +68,7 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { Observable, BehaviorSubject, combineLatest, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 import { OrderHistoryService, Order, RevenueStats } from '../services/order-history.service';
+import { MerchantService } from '../services/merchant.service';
 
 @Component({
   selector: 'app-order-history',
@@ -114,7 +115,14 @@ export class OrderHistoryComponent {
     switchMap((term) => of(term.trim().length > 0 ? 'filtered' : 'all')),
   );
 
-  constructor(private orderHistoryService: OrderHistoryService) {}
+  merchantSlug = '';
+
+  constructor(
+    private orderHistoryService: OrderHistoryService,
+    private merchantService: MerchantService,
+  ) {
+    this.merchantSlug = this.merchantService.getActiveSlug();
+  }
 
   setSearchTerm(value: string): void {
     this.searchTerm$.next(value);
