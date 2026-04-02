@@ -24,6 +24,14 @@
      It conditionally shows/hides based on authService.isLoggedIn$ (Q58 async pipe). -->
 <app-navigation></app-navigation>
 
+<!--
+  Q70 (router.events): slim top progress bar shown while a route navigation
+  is in flight (NavigationStart → NavigationEnd/Cancel/Error).
+  isNavigating is toggled by the router.events subscription in AppComponent.
+  [class.visible] drives a CSS keyframe animation (defined in app.component.scss).
+-->
+<div class="navigation-progress-bar" [class.visible]="isNavigating" aria-hidden="true"></div>
+
 <!-- Q141: <router-outlet> - This is where Angular renders the active route's component.
      #routeOutlet="outlet" creates a template reference variable bound to the RouterOutlet
      directive instance. This gives us access to outlet.activatedRouteData in the

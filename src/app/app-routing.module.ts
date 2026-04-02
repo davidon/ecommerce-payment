@@ -82,6 +82,7 @@ import { ProductReviewsComponent } from './reviews/product-reviews.component';
 import { OrderHistoryComponent } from './order-history/order-history.component';
 import { InvoiceComponent } from './invoice/invoice.component';
 import { AuthGuard } from './guards/auth.guard';
+import { orderResolver } from './core/order.resolver';
 
 /**
  * Routes array — Each object maps a URL path to a component.
@@ -139,6 +140,9 @@ const routes: Routes = [
     component: InvoiceComponent,
     canActivate: [AuthGuard],
     data: { animation: 'invoice' },
+    // Q67: resolve fetches order data BEFORE InvoiceComponent renders.
+    // InvoiceComponent reads the order from route.snapshot.data['order'].
+    resolve: { order: orderResolver },
   },
 
   // Default redirect — empty path '' redirects to /login.

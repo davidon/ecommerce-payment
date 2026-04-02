@@ -63,8 +63,10 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
-import { Component, OnInit, ViewContainerRef } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, OnInit, OnDestroy, ViewContainerRef } from '@angular/core';
+import { Router, RouterOutlet, NavigationStart, NavigationEnd, NavigationCancel, NavigationError } from '@angular/router';
+import { Subject } from 'rxjs';
+import { takeUntil, filter } from 'rxjs/operators';
 import { routeAnimations } from './core/route-animations';
 import { ToastService } from './services/toast.service';
 
@@ -85,8 +87,25 @@ import { ToastService } from './services/toast.service';
   // Without this line, [@routeAnimation] in the template would have no effect.
   animations: [routeAnimations],
 })
-export class AppComponent {
+export class AppComponent implements OnInit, OnDestroy {
   title = 'credit-card-payment-app';
+
+  /**
+   * Q70 (router.events): true while a route navigation is in flight.
+   * Used in the template to show a slim top progress bar.
+   *
+   * router.events emits a stream of RouterEvent subclasses:
+   *   NavigationStart   — navigation begins (URL clicked or router.navigate())
+   *   NavigationEnd     — navigation completed and component rendered
+   *   NavigationCancel  — guard returned false / UrlTree redirect
+   *   NavigationError   — resolver or lazy chunk failed to load
+   *
+   * We filter to the four terminal/start events and toggle the flag.
+   * The template shows a CSS animation bar while isNavigating is true.
+   */
+  isNavigating = false;
+
+  private destroy$ = new Subject<void>();
 
   /**
    * Q8 (dynamic component — register ViewContainerRef for ToastService):
@@ -101,12 +120,36 @@ export class AppComponent {
   constructor(
     private viewContainerRef: ViewContainerRef,
     private toastService: ToastService,
+    private router: Router,  // Q70: subscribe to router.events for navigation progress
   ) {}
 
   ngOnInit(): void {
     // Q8: register this component's ViewContainerRef so ToastService
     // can call createComponent(ToastComponent) into the app root
     this.toastService.setContainer(this.viewContainerRef);
+
+    /**
+     * Q70 (router.events): subscribe to the Router event stream to track
+     * navigation lifecycle. filter() selects only the four relevant event types.
+     * takeUntil(destroy$) prevents a memory leak (AppComponent is never destroyed
+     * in practice, but good hygiene).
+     */
+    this.router.events.pipe(
+      filter(e =>
+        e instanceof NavigationStart ||
+        e instanceof NavigationEnd ||
+        e instanceof NavigationCancel ||
+        e instanceof NavigationError
+      ),
+      takeUntil(this.destroy$),
+    ).subscribe((event) => {
+      this.isNavigating = event instanceof NavigationStart;
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   /**
