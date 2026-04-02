@@ -68,6 +68,7 @@ import { Router, RouterOutlet, NavigationStart, NavigationEnd, NavigationCancel,
 import { Subject } from 'rxjs';
 import { takeUntil, filter } from 'rxjs/operators';
 import { routeAnimations } from './core/route-animations';
+import { AppBootstrapService } from './core/app-bootstrap.service';
 import { LoadingService } from './services/loading.service';
 import { ToastService } from './services/toast.service';
 
@@ -90,6 +91,7 @@ import { ToastService } from './services/toast.service';
 })
 export class AppComponent implements OnInit, OnDestroy {
   title = 'credit-card-payment-app';
+  readonly bootstrapConfig$ = this.bootstrapService.config$;
 
   /**
    * Q70 (router.events): true while a route navigation is in flight.
@@ -123,6 +125,7 @@ export class AppComponent implements OnInit, OnDestroy {
     private toastService: ToastService,
     private router: Router,  // Q70: subscribe to router.events for navigation progress
     public loadingService: LoadingService,
+    private bootstrapService: AppBootstrapService,
   ) {}
 
   ngOnInit(): void {

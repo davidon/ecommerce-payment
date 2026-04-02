@@ -37,6 +37,10 @@
 -->
 <div class="navigation-progress-bar" [class.visible]="isNavigating" aria-hidden="true"></div>
 
+<div class="bootstrap-badge" *ngIf="bootstrapConfig$ | async as cfg">
+  {{ cfg.releaseChannel | uppercase }} • {{ cfg.apiUrl }}
+</div>
+
 <!-- Q141: <router-outlet> - This is where Angular renders the active route's component.
      #routeOutlet="outlet" creates a template reference variable bound to the RouterOutlet
      directive instance. This gives us access to outlet.activatedRouteData in the
