@@ -98,21 +98,12 @@
         <!-- Q41 (Reactive Forms): [formGroup] binds the form model.
              (ngSubmit) fires when the form is submitted (Enter key or button click). -->
         <form [formGroup]="reviewForm" (ngSubmit)="submitReview()">
-          <!-- Star rating selector — manual (not part of FormGroup).
-               Q131 concept: This COULD be a ControlValueAccessor component
-               (app-star-rating formControlName="rating") to integrate with
-               Angular forms validation. Currently managed manually. -->
+          <!-- Q131: custom ControlValueAccessor integrated into Reactive Form. -->
           <div class="rating-select">
             <label>Your Rating:</label>
-            <span class="star-selector">
-              <!-- Each star is clickable. [class.filled]="s <= selectedRating"
-                   fills stars up to the seleted rating (e.g., click 4 → fill 1-4). -->
-              <span *ngFor="let s of getStars()" class="star clickable"
-                    [class.filled]="s <= selectedRating"
-                    (click)="setRating(s)">★</span>
-            </span>
-            <span class="rating-label" *ngIf="selectedRating > 0">
-              {{ selectedRating }}/5
+            <app-star-rating-control formControlName="rating"></app-star-rating-control>
+            <span class="rating-label" *ngIf="reviewForm.get('rating')?.value > 0">
+              {{ reviewForm.get('rating')?.value }}/5
             </span>
           </div>
 
@@ -127,7 +118,7 @@
           <div class="form-actions">
             <!-- [disabled] binding: disables button when form is invalid OR no stars selected -->
             <button type="submit" class="submit-btn"
-                    [disabled]="reviewForm.invalid || selectedRating === 0">
+                  [disabled]="reviewForm.invalid">
               Submit Review
             </button>
             <button type="button" class="cancel-btn"

@@ -1,0 +1,14 @@
+<div class="star-rating" role="radiogroup" aria-label="Rating">
+  <button
+    *ngFor="let star of stars"
+    type="button"
+    class="star-btn"
+    [class.filled]="star <= value"
+    [disabled]="disabled"
+    [attr.aria-checked]="star === value"
+    role="radio"
+    (click)="setRating(star)"
+  >
+    ★
+  </button>
+</div>

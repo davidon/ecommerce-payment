@@ -77,6 +77,7 @@ import { ToastComponent } from './components/toast/toast.component';
 // Q1: PromoCountdownComponent — standalone component; imported here (not declared)
 // so NgModule-based templates can use <app-promo-countdown>
 import { PromoCountdownComponent } from './components/promo-countdown/promo-countdown.component';
+import { StarRatingControlComponent } from './components/star-rating-control/star-rating-control.component';
 
 @NgModule({
   /**
@@ -103,6 +104,7 @@ import { PromoCountdownComponent } from './components/promo-countdown/promo-coun
     NavigationComponent,        // Q142/Q143: App header with routerLink + routerLinkActive
     ProductCardComponent,       // Q2/Q5/Q6/Q9: Reusable product card with content projection
     ToastComponent,             // Q8: Dynamic component created by ToastService
+    StarRatingControlComponent, // Q131: ControlValueAccessor custom form control
   ],
 
   /**
@@ -154,6 +156,7 @@ import { PromoCountdownComponent } from './components/promo-countdown/promo-coun
     ProductCardComponent,       // <app-product-card> reusable card (Q2/Q5/Q6/Q9)
     ToastComponent,             // Q8: exported so AppModule can use it in createComponent()
     PromoCountdownComponent,    // Q1: standalone — re-export so importers get it
+    StarRatingControlComponent, // Q131: <app-star-rating-control formControlName="rating">
   ],
 })
 export class SharedModule {}

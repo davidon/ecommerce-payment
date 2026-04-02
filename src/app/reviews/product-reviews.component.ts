@@ -134,7 +134,6 @@ export class ProductReviewsComponent implements OnInit, OnDestroy {
 
   /** Reactive form for the review submission (Q41) */
   reviewForm!: FormGroup;
-  selectedRating = 0;        // Star rating (not part of form — manual management)
   showReviewForm = false;    // Toggle: controls *appUnless and *ngIf in template
 
   /**
@@ -238,6 +237,7 @@ export class ProductReviewsComponent implements OnInit, OnDestroy {
 
     // Q41 (Reactive Forms): Create form with validators
     this.reviewForm = this.fb.group({
+      rating: [0, [Validators.required, Validators.min(1)]],
       title: ['', [Validators.required, Validators.minLength(3)]],
       comment: ['', [Validators.required, Validators.minLength(10)]],
     });
@@ -270,11 +270,7 @@ export class ProductReviewsComponent implements OnInit, OnDestroy {
     // Q53/Q55: push new id to the combineLatest stream → triggers switchMap
     this.selectedProductId$.next(product.id);
     this.showReviewForm = false;   // Reset form visibility when switching products
-    this.selectedRating = 0;       // Reset star selection
-  }
-
-  setRating(rating: number): void {
-    this.selectedRating = rating;
+    this.reviewForm?.patchValue({ rating: 0 }, { emitEvent: false });
   }
 
   /**
@@ -283,17 +279,17 @@ export class ProductReviewsComponent implements OnInit, OnDestroy {
    * After submission, resets the form and hides it.
    */
   submitReview(): void {
-    if (this.reviewForm.invalid || this.selectedRating === 0 || !this.selectedProduct) return;
+    if (this.reviewForm.invalid || !this.selectedProduct) return;
     const user = this.authService.getUser();
     this.reviewService.addReview({
       productId: this.selectedProduct.id,
       userName: user?.username || 'Anonymous',  // ?. optional chaining: null-safe
-      rating: this.selectedRating,
+      rating: this.reviewForm.value.rating,
       title: this.reviewForm.value.title,
       comment: this.reviewForm.value.comment,
     });
     this.reviewForm.reset();     // Clear all form fields
-    this.selectedRating = 0;     // Reset stars
+    this.reviewForm.patchValue({ rating: 0 }, { emitEvent: false });
     this.showReviewForm = false; // Hide form, show "Write Review" button again
   }
 
