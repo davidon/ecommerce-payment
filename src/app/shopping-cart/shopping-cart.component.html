@@ -4,6 +4,16 @@
   ═══════════════════════════════════════════════════════════════════════════
 
   Angular Concepts Demonstrated:
+    - Q11 (4 bindings):   interpolation, property, event, and two-way binding.
+    - Q12 ([attr.*]):     ARIA attribute binding for accessible toggle state.
+    - Q13 ([ngClass]):    Dynamic class for active filter chips and stock badge.
+    - Q14 (ngStyle):      Dynamic opacity for out-of-stock products.
+    - Q15 (?.):           Safe navigation in async/cart sections.
+    - Q16 ($event):       Native DOM event object handling in search input.
+    - Q17 (#ref):         Template reference variable for focus control.
+    - Q18 (*ngIf/[hidden]): remove from DOM vs keep mounted but hidden.
+    - Q19 (ng-container): Logical grouping without extra DOM nodes.
+    - Q20 (pipes):        Custom currency pipe and async pipe usage.
     - Q6  (ng-content):   Content projected into step-navigator wrapper.
     - Q7  (ng-template):  *ngIf;else for empty cart vs filled cart.
     - Q1  (PromoCountdownComponent standalone): flash-sale live countdown.
@@ -122,6 +132,52 @@
 
     <!-- ─── Available Products Catalogue ─────────────────────── -->
     <h3 class="catalogue-title">Available Products</h3>
+
+    <!--
+      Q11 + Q16 + Q17 + Q18 controls:
+      - [(ngModel)] two-way binding keeps catalogueSearch synced with the input.
+      - (input) passes native DOM $event to normalize whitespace.
+      - #catalogueSearchInput is a template ref variable used to focus input.
+      - showOnlyInStock + keepOutOfStockMounted demonstrates *DOM removal* vs [hidden].
+    -->
+    <div class="catalogue-controls">
+      <input
+        #catalogueSearchInput
+        class="catalogue-search"
+        type="text"
+        placeholder="Search products by name or description"
+        [value]="catalogueSearch"
+        (input)="onCatalogueInput($event)"
+        [(ngModel)]="catalogueSearch"
+      />
+
+      <button
+        type="button"
+        class="filter-chip"
+        [ngClass]="{ 'active': showOnlyInStock }"
+        [attr.aria-pressed]="showOnlyInStock"
+        (click)="showOnlyInStock = !showOnlyInStock"
+      >
+        In-stock only
+      </button>
+
+      <label class="mounted-toggle">
+        <input type="checkbox" [(ngModel)]="keepOutOfStockMounted" />
+        Keep unavailable cards mounted ([hidden])
+      </label>
+
+      <button type="button" class="focus-btn" (click)="catalogueSearchInput.focus()">
+        Focus search
+      </button>
+    </div>
+
+    <p class="catalogue-meta">
+      Showing {{ filteredProducts.length }} of {{ availableProducts.length }} products
+      <span *ngIf="showOnlyInStock">
+        • Mode: {{ keepOutOfStockMounted ? '[hidden] (kept alive)' : '*ngIf-style filter (removed)' }}
+      </span>
+    </p>
+
     <div class="products-grid">
       <!--
         Q4 (@ViewChildren): Each app-product-card below is tracked by
@@ -136,8 +192,9 @@
         #cardAction button and adds a11y role attribute to it.
       -->
       <app-product-card
-        *ngFor="let product of availableProducts; trackBy: trackByProduct"
+        *ngFor="let product of filteredProducts; trackBy: trackByProduct"
         [product]="product"
+        [hidden]="showOnlyInStock && keepOutOfStockMounted && !product.inStock"
       >
         <!-- Q6 slot 1: badge — show SALE on sale items, NEW on first two -->
         <span card-badge class="stock-badge"

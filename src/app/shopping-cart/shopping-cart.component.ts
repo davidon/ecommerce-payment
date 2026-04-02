@@ -121,6 +121,18 @@ export class ShoppingCartComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Available products catalogue — not an Observable, just a static array */
   availableProducts: Product[] = [];
 
+  /** Q11 (two-way binding): bound to catalogue search input via [(ngModel)]. */
+  catalogueSearch = '';
+
+  /** Q13 ([ngClass]) + Q18 (*ngIf vs [hidden]) toggle for stock filtering behavior. */
+  showOnlyInStock = false;
+
+  /**
+   * Q18 ([hidden]): when true, out-of-stock cards stay mounted but visually hidden.
+   * when false, we remove them from DOM via filteredProducts (structural filtering).
+   */
+  keepOutOfStockMounted = true;
+
   /**
    * Q4 (@ViewChildren / QueryList — live collection of child components):
    * Queries ALL <app-product-card> instances rendered by *ngFor in the template.
@@ -189,6 +201,36 @@ export class ShoppingCartComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /**
+   * Q11 + Q16: (input) event binding passes native DOM $event.
+   * We normalize spacing to keep catalogue filtering stable.
+   */
+  onCatalogueInput(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    this.catalogueSearch = target.value.replace(/\s+/g, ' ').trimStart();
+  }
+
+  /** Products after applying search + stock visibility mode. */
+  get filteredProducts(): Product[] {
+    const term = this.catalogueSearch.toLowerCase().trim();
+
+    let list = this.availableProducts.filter((product) => {
+      if (!term) {
+        return true;
+      }
+      return (
+        product.name.toLowerCase().includes(term)
+        || product.description.toLowerCase().includes(term)
+      );
+    });
+
+    if (this.showOnlyInStock && !this.keepOutOfStockMounted) {
+      list = list.filter((product) => product.inStock);
+    }
+
+    return list;
   }
 
   // ═══════════════════════════════════════════════════════════
