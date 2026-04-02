@@ -807,7 +807,7 @@ export class CreditCardPaymentComponent implements OnInit, OnDestroy {
     };
 
     const payload: PaymentData = {
-      cardNumber: this.stripSpaces(formValue.cardNumber),
+      cardNumber: this.maskCardNumber(this.stripSpaces(formValue.cardNumber)),  // SECURITY: store MASKED only
       maskedCardNumber: this.maskCardNumber(this.stripSpaces(formValue.cardNumber)),
       expiry: formValue.expiry,
       cardHolder: formValue.cardHolder.trim(),

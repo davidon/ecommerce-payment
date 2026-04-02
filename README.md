@@ -6,7 +6,7 @@
 
 ### Overview
 
-A full-featured Angular 19 application demonstrating 150+ Angular concepts through a real credit card payment flow: Login → Shop → Cart → Checkout → Payment → Processing → Confirmation → Order History → Invoice.
+A full-featured Angular 19 application demonstrating 160+ Angular concepts through a real credit card payment flow: Login → Shop → Cart → Checkout → Payment → Processing → Confirmation → Order History → Invoice.
 
 See [architect-design.md](architect-design.md) for the full project structure, feature→technology matrix, data flow diagrams, and code snippets.
 
@@ -24,7 +24,7 @@ See [architect-design.md](architect-design.md) for the full project structure, f
 | **Payment** | Submit de-duplication | exhaustMap prevents double-charge on double-click |
 | **Auth** | Login + route protection | BehaviorSubject auth state, class-based CanActivate guard |
 | **Auth** | Role-based access | Functional guard with `inject()` reads route data roles |
-| **Auth** | Token attachment | AuthInterceptor clones requests with `Bearer` token |
+| **Auth** | Token attachment | AuthInterceptor clones requests with `Bearer` token; origin-allowlisted |
 | **Auth** | Auto-logout on 401 | Interceptor watches for 401 and clears auth state |
 | **HTTP** | Typed CRUD | HttpClient get/post/patch/delete with generics |
 | **HTTP** | Retry with backoff | Exponential retry for 5xx/network errors, skip 4xx |
@@ -51,6 +51,12 @@ See [architect-design.md](architect-design.md) for the full project structure, f
 | **DI** | Advanced providers | InjectionToken, useFactory, useExisting, multi: true |
 | **DI** | APP_INITIALIZER | Blocks rendering until bootstrap config is loaded |
 | **DI** | Global error handler | Custom ErrorHandler with injector-based lazy resolution |
+| **Security** | PAN masking | Card number masked before entering app state (PCI-DSS) |
+| **Security** | Token origin allowlist | Bearer token sent only to trusted API origins |
+| **Security** | Open redirect prevention | returnUrl validated as safe relative path |
+| **Security** | Production-safe logging | Query params stripped; errors redacted in prod |
+| **Security** | Password complexity | Regex pattern enforces uppercase + lowercase + digit + special |
+| **Security** | XSS protection | Angular auto-sanitization; no innerHTML/bypassSecurityTrust usage |
 
 ---
 

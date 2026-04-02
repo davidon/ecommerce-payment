@@ -132,12 +132,17 @@ export class LoggingInterceptor implements HttpInterceptor {
         next: (event) => {
           // HttpResponse is the FINAL success event (there may be progress events before it)
           if (event instanceof HttpResponse) {
-            console.log(`[HTTP] ${req.method} ${req.url} → ${event.status}`);
+            // SECURITY: Log only method + sanitized path (strip query params to avoid
+            // leaking tokens, user IDs, or sensitive data in URLs).
+            const safePath = req.url.split('?')[0];
+            console.log(`[HTTP] ${req.method} ${safePath} → ${event.status}`);
           }
         },
         error: (error) => {
           // HttpErrorResponse — 4xx/5xx status or network failure
-          console.error(`[HTTP] ${req.method} ${req.url} → ERROR`, error.status);
+          // SECURITY: Log only status code, never error body (may contain PII).
+          const safePath = req.url.split('?')[0];
+          console.error(`[HTTP] ${req.method} ${safePath} → ERROR ${error.status}`);
         },
       }),
 
@@ -154,7 +159,8 @@ export class LoggingInterceptor implements HttpInterceptor {
        */
       finalize(() => {
         const elapsed = Date.now() - started;
-        console.log(`[HTTP] ${req.method} ${req.url} completed in ${elapsed}ms`);
+        const safePath = req.url.split('?')[0];
+        console.log(`[HTTP] ${req.method} ${safePath} completed in ${elapsed}ms`);
       }),
     );
   }

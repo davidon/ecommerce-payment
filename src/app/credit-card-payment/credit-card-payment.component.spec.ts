@@ -654,10 +654,10 @@ describe('CreditCardPaymentComponent', () => {
       fillValidForm();
       component.onSubmit();
 
-      // The exhaustMap pipeline processes the submission synchronously in this case
+      // SECURITY: cardNumber now contains MASKED value, never raw PAN
       expect(component['paymentState'].submitPayment).toHaveBeenCalledWith(
         jasmine.objectContaining({
-          cardNumber: '4111111111111111',
+          cardNumber: '**** **** **** 1111',
           expiry: '12/30',
           cardHolder: 'John Doe',
           amount: 100.00,
@@ -666,15 +666,16 @@ describe('CreditCardPaymentComponent', () => {
       );
     });
 
-    it('should strip spaces from card number in payload', () => {
+    it('should mask card number in payload (never raw PAN)', () => {
       spyOn(component['paymentState'], 'submitPayment');
       fillValidForm();
       component.onSubmit();
 
       const payload = (component['paymentState'].submitPayment as jasmine.Spy)
         .calls.mostRecent().args[0];
-      expect(payload.cardNumber).toBe('4111111111111111');
-      expect(payload.cardNumber).not.toContain(' ');
+      // SECURITY: cardNumber must be masked — only last 4 visible
+      expect(payload.cardNumber).toBe('**** **** **** 1111');
+      expect(payload.cardNumber).not.toContain('4111111111111111');
     });
   });
 });

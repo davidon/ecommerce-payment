@@ -100,6 +100,64 @@ src/app/
 | **Module Architecture** | Root NgModule (`AppModule`), feature module (`CreditCardPaymentModule`), lazy-loaded module (`OrderHistoryModule` with `forChild`), shared module (`SharedModule` for re-export) |
 | **Testing** | Component tests with `TestBed`, service mocking with `jasmine.createSpyObj`, `fakeAsync`/`tick` for async validators, directive tests with host components, pipe unit tests, `HttpTestingController` for HTTP assertions, `NO_ERRORS_SCHEMA` for shallow rendering |
 | **Lazy Loading** | `loadChildren: () => import(...)` dynamic import, `RouterModule.forChild()` in feature module, results in separate JS chunk |
+| **Security** | PAN masking (never raw card number in state), token origin allowlist (Bearer sent only to own API), open redirect prevention (returnUrl validation), production-safe logging (query params stripped, errors redacted via `isDevMode()`), password complexity (regex pattern), Angular auto-sanitization (no innerHTML bypass) |
+
+---
+
+## Security Architecture
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│                        Security Layers                                │
+├──────────────────────────────────────────────────────────────────────┤
+│                                                                       │
+│  ┌─── Angular Built-in ──────────────────────────────────────────┐   │
+│  │ • Auto-sanitization of all template bindings (XSS)             │   │
+│  │ • No innerHTML / bypassSecurityTrust usage                     │   │
+│  │ • Renderer2 for DOM manipulation (no nativeElement)            │   │
+│  └────────────────────────────────────────────────────────────────┘   │
+│                                                                       │
+│  ┌─── Payment Data Protection (PCI-DSS) ─────────────────────────┐   │
+│  │ • Card number masked BEFORE entering PaymentStateService       │   │
+│  │ • CVV never stored — used transiently in form only             │   │
+│  │ • Order history contains only masked card display values       │   │
+│  │ • In production: PSP hosted fields (Stripe/Braintree)         │   │
+│  └────────────────────────────────────────────────────────────────┘   │
+│                                                                       │
+│  ┌─── Authentication & Authorization ────────────────────────────┐   │
+│  │ • Token in memory only (never localStorage — XSS safe)        │   │
+│  │ • AuthInterceptor: origin-allowlisted token attachment         │   │
+│  │ • Auto-logout on 401 + redirect to /login                     │   │
+│  │ • Route guards (UX only) — server must enforce independently  │   │
+│  │ • returnUrl validated (blocks // and absolute URLs)            │   │
+│  └────────────────────────────────────────────────────────────────┘   │
+│                                                                       │
+│  ┌─── Logging & Error Handling ──────────────────────────────────┐   │
+│  │ • HTTP logs: query params stripped (no token/PII leakage)     │   │
+│  │ • GlobalErrorHandler: isDevMode() gates verbose output        │   │
+│  │ • Production: sanitized message only + monitoring service     │   │
+│  └────────────────────────────────────────────────────────────────┘   │
+│                                                                       │
+│  ┌─── Input Validation ──────────────────────────────────────────┐   │
+│  │ • Password: min 8 chars + uppercase + lowercase + digit + sym │   │
+│  │ • Card number: Luhn + length + type-specific prefix           │   │
+│  │ • Expiry: format + future date validation                     │   │
+│  │ • Postal code: dynamic regex per country                      │   │
+│  └────────────────────────────────────────────────────────────────┘   │
+│                                                                       │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+### OWASP Top 10 Coverage
+
+| OWASP Category | Mitigation in This Project |
+|---------------|---------------------------|
+| A01 Broken Access Control | Route guards (UX), returnUrl validation, role checks — server enforcement required |
+| A02 Cryptographic Failures | PAN masked before state storage, CVV never persisted, demo token not used in prod |
+| A03 Injection | Angular auto-sanitization, no innerHTML, Renderer2 for DOM, no eval() |
+| A05 Security Misconfiguration | CSP recommended (server-side), environment-separated API URLs |
+| A07 Auth Failures | Strong password policy, token origin allowlist, in-memory token storage |
+| A09 Logging Failures | Query params stripped, isDevMode() error gating, no PII in logs |
 
 ---
 

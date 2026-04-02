@@ -49,10 +49,20 @@ import { ShippingAddress } from '../models/address.model';
 /**
  * Payment data payload — passed from the payment form through processing to confirmation.
  * Stored in the shared service so all 5 pages can access it without prop drilling.
+ *
+ * SECURITY (PCI-DSS compliance):
+ *   - cardNumber stores ONLY the masked version (e.g. "**** **** **** 3456").
+ *     The raw PAN is NEVER persisted in application state, services, or order history.
+ *   - CVV is NEVER stored — it is used transiently in the form and sent directly
+ *     to the payment gateway / tokenization provider, then discarded.
+ *   - In production, replace cardNumber entirely with a PSP token (Stripe, Braintree).
+ *
+ *   Before (INSECURE):  { cardNumber: '4111111111111111', ... }
+ *   After  (SECURE):    { cardNumber: '**** **** **** 1111', cardBrand: 'Visa', ... }
  */
 export interface PaymentData {
-  cardNumber: string;       // Raw digits (no spaces)
-  maskedCardNumber: string; // e.g. "**** **** **** 3456"
+  cardNumber: string;       // MASKED digits only (e.g. "**** **** **** 3456") — never raw PAN
+  maskedCardNumber: string; // Same masked format — kept for backward compat display
   expiry: string;           // MM/YY
   cardHolder: string;
   amount: number;

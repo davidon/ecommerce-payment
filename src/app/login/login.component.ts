@@ -145,7 +145,14 @@ export class LoginComponent {
      */
     this.loginForm = this.fb.group({
       username: ['', [Validators.required, Validators.minLength(2)]],
-      password: ['', [Validators.required, Validators.minLength(3)]],
+      // SECURITY: Minimum 8 characters with complexity pattern (OWASP A07).
+      // Pattern requires: at least 1 uppercase, 1 lowercase, 1 digit, 1 special char.
+      // In production, also check against breached-password lists server-side.
+      password: ['', [
+        Validators.required,
+        Validators.minLength(8),
+        Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*]).+$/),
+      ]],
     });
   }
 
@@ -175,11 +182,15 @@ export class LoginComponent {
       // If no returnUrl → default to '/shop'
       const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/shop';
 
-      // navigateByUrl vs navigate:
-      //   navigateByUrl('/orders')        — takes a full absolute URL string
-      //   navigate(['/orders'])           — takes an array of path segments
-      //   navigateByUrl is safer for returnUrl because it handles encoded paths
-      this.router.navigateByUrl(returnUrl);
+      // SECURITY (Open Redirect Prevention — OWASP A01):
+      // Validate that returnUrl is a relative path within our app.
+      // Without this, an attacker could craft: /login?returnUrl=https://evil.com
+      // and the router would navigate away after login.
+      //
+      //   UNSAFE:  returnUrl = 'https://evil.com/steal-session'
+      //   SAFE:    returnUrl = '/orders'
+      const isSafeUrl = returnUrl.startsWith('/') && !returnUrl.startsWith('//');
+      this.router.navigateByUrl(isSafeUrl ? returnUrl : '/shop');
     } else {
       this.errorMessage = 'Invalid username or password';
     }

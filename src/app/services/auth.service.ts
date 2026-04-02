@@ -231,13 +231,18 @@ export class AuthService {
   /**
    * Q123/Q124: Returns a simulated JWT token for the logged-in user.
    *
-   * In production, this would return the real JWT stored during login:
-   *   getToken(): string | null {
-   *     return localStorage.getItem('auth_token');
-   *   }
+   * SECURITY WARNING: This is a DEMO token — NOT cryptographically signed.
+   * In production, NEVER construct tokens client-side. The flow should be:
+   *   1. Client sends credentials to POST /api/auth/login
+   *   2. Server validates credentials, generates signed JWT (RS256/ES256)
+   *   3. Server returns token with short expiry (15min access + refresh token)
+   *   4. Client stores token in memory (NOT localStorage — XSS vulnerable)
+   *   5. AuthInterceptor attaches it to requests
    *
-   * The AuthInterceptor calls this to attach the Authorization header
-   * to every outgoing HTTP request (Bearer token pattern).
+   * Production getToken():
+   *   getToken(): string | null {
+   *     return this.accessToken;  // In-memory only, never localStorage
+   *   }
    *
    * Returns null when not logged in — the interceptor skips the header.
    */

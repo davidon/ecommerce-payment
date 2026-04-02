@@ -55,7 +55,7 @@
  * ═══════════════════════════════════════════════════════════════════
  */
 
-import { ErrorHandler, Injectable, Injector } from '@angular/core';
+import { ErrorHandler, Injectable, Injector, isDevMode } from '@angular/core';
 import { Router } from '@angular/router';
 
 @Injectable()  // No providedIn — registered via { provide: ErrorHandler, useClass: ... } in AppModule
@@ -90,7 +90,18 @@ export class GlobalErrorHandler implements ErrorHandler {
   handleError(error: any): void {
     const originalError = error.rejection ?? error;  // Unwrap Promise rejection wrapper
 
-    console.error('[GlobalErrorHandler] Unhandled error:', originalError);
+    // SECURITY (OWASP A09 — Security Logging & Monitoring):
+    // In production, log only a sanitized message — never the full stack trace
+    // or error body, which may contain PII, tokens, or card data.
+    //   DEV:   Full error for debugging convenience.
+    //   PROD:  Sanitized message + type only. Send detailed telemetry to a
+    //          server-side monitoring service (Sentry, Datadog), not console.
+    if (isDevMode()) {
+      console.error('[GlobalErrorHandler] Unhandled error:', originalError);
+    } else {
+      const safeMessage = originalError?.message || 'Unknown error';
+      console.error('[GlobalErrorHandler]', safeMessage);
+    }
 
     // PRODUCTION: Send to a monitoring service like Sentry, Datadog, or LogRocket:
     //

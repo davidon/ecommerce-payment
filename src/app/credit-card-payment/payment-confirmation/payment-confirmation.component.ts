@@ -99,6 +99,9 @@ export class PaymentConfirmationComponent implements OnInit, OnDestroy {
       id: this.transactionRef,
       date: new Date(),
       items: [],
+      // SECURITY (PCI-DSS): Persist ONLY masked card data — never raw PAN or CVV.
+      // paymentData.cardNumber already contains only the masked form
+      // (set by credit-card-payment.component.ts on submit).
       paymentData: { ...this.paymentData },
       shippingAddress: this.shippingAddress ? { ...this.shippingAddress } : null,
       subtotal: total,
