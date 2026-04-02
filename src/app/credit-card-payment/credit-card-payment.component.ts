@@ -35,8 +35,10 @@
  *  Q90 — ngOnChanges: step-navigator reacts to @Input changes
  * ───────────────────────────────────────────────────────────────────
  */
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
+import { Subject } from 'rxjs';
+import { exhaustMap, takeUntil, tap } from 'rxjs/operators';
 import { PaymentStateService, PaymentData } from './payment-state.service';
 import { CartService } from '../services/cart.service';
 
@@ -129,7 +131,7 @@ const AMOUNT_HARD_MAX: number = 1_000_000_000_000;         // $1 trillion — ab
   styleUrls: ['./credit-card-payment.component.scss'],
   standalone: false,
 })
-export class CreditCardPaymentComponent implements OnInit {
+export class CreditCardPaymentComponent implements OnInit, OnDestroy {
   paymentForm!: FormGroup;
   detectedCard: CardType | null = null;
 
@@ -178,6 +180,27 @@ export class CreditCardPaymentComponent implements OnInit {
    */
   showAmountConfirmation: boolean = false;
 
+  /**
+   * Q119 (exhaustMap): Submit de-duplication via Subject.
+   *
+   * CONCEPT:
+   *   exhaustMap ignores new emissions while a previous inner Observable is still
+   *   active. This prevents duplicate payment submissions when users double-click
+   *   the submit button — the second click is silently dropped.
+   *
+   *   vs. switchMap: cancels the previous request (bad for payments — could leave
+   *       the server in an inconsistent state where the charge went through)
+   *   vs. concatMap: queues all clicks (bad — would submit payment multiple times)
+   *   vs. mergeMap: runs all in parallel (worst — concurrent duplicate charges)
+   *
+   *   exhaustMap is the ONLY correct choice for payment submissions because:
+   *     1. It doesn't cancel in-flight requests (charge safety)
+   *     2. It doesn't queue duplicate requests (no double charges)
+   *     3. It silently ignores rapid clicks until the first completes
+   */
+  private submit$ = new Subject<PaymentData>();
+  private destroy$ = new Subject<void>();
+
   constructor(
     private fb: FormBuilder,
     private paymentState: PaymentStateService,
@@ -185,6 +208,24 @@ export class CreditCardPaymentComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    // Q119: Wire up exhaustMap submit pipeline.
+    // Each emission from submit$ triggers the payment submission.
+    // exhaustMap ensures only one submission is in flight at a time —
+    // rapid button clicks while processing are silently ignored.
+    this.submit$.pipe(
+      exhaustMap((payload) => {
+        this.paymentState.submitPayment(payload);
+        // submitPayment is synchronous (updates BehaviorSubject and navigates to processing).
+        // In production with real HTTP, this would be:
+        //   return this.paymentHttpService.createPayment(payload).pipe(
+        //     catchError(err => { this.showError(err); return EMPTY; })
+        //   );
+        // The exhaustMap would then block further submissions until the HTTP call completes.
+        return [payload];  // emit once to complete the inner observable
+      }),
+      takeUntil(this.destroy$),
+    ).subscribe();
+
     // Pick a random card type on load
     this.selectedCardType = CARD_TYPES[Math.floor(Math.random() * CARD_TYPES.length)];
     this.detectedCard = this.selectedCardType;
@@ -749,6 +790,10 @@ export class CreditCardPaymentComponent implements OnInit {
    * Handles form submission. Only proceeds if all validators pass.
    * Constructs a clean payload with stripped card number, trimmed name,
    * parsed amount, and detected card type.
+   *
+   * Q119 (exhaustMap): Instead of calling paymentState.submitPayment() directly,
+   * we push the payload into submit$ Subject. The exhaustMap pipeline handles
+   * de-duplication — if the user double-clicks, only the first click fires.
    */
   onSubmit(): void {
     if (this.paymentForm.invalid) { return; }
@@ -770,9 +815,15 @@ export class CreditCardPaymentComponent implements OnInit {
       cardType: this.detectedCard?.name ?? 'Unknown',
     };
 
-    // Push payment data into the shared service and advance to processing step.
-    // PaymentProcessingComponent will pick this up via its subscription.
-    this.paymentState.submitPayment(payload);
+    // Q119: Push into the exhaustMap pipeline instead of direct call.
+    // If a previous submission is still in flight, this emission is ignored.
+    this.submit$.next(payload);
+  }
+
+  /** Q116 (takeUntil): Clean up the exhaustMap subscription on destroy. */
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   /**

@@ -33,10 +33,48 @@
     <span class="search-state">Mode: {{ searchState$ | async }}</span>
   </div>
 
-  <div class="stats-bar" *ngIf="revenueStats$ | async as stats">
-    <span>Total Orders: <strong>{{ stats.totalOrders }}</strong></span>
-    <span>Revenue: <strong>{{ stats.totalRevenue | currencyFormat }}</strong></span>
-  </div>
+  <!--
+    Q140 (@defer): Deferred loading of the stats section.
+
+    CONCEPT:
+      @defer tells Angular: "Don't render this block immediately. Wait until
+      the trigger condition is met, then render it."
+
+      Available triggers:
+        on viewport  — render when the placeholder scrolls into view
+        on idle      — render when the browser is idle (requestIdleCallback)
+        on hover     — render when user hovers over the placeholder
+        on interaction — render when user clicks/focuses the placeholder
+        on timer(Xms) — render after X milliseconds
+        when expr    — render when the expression becomes truthy
+
+      @placeholder: Shown BEFORE the deferred content loads.
+      @loading:     Shown WHILE the deferred content is loading (after trigger).
+      @error:       Shown if the deferred content fails to load.
+
+    HERE: We use `on idle` so stats load after more critical content renders.
+    @placeholder shows a lightweight summary while the stats section waits.
+    In a real app, this could defer-load a heavy charting component or
+    dashboard widget from a separate chunk.
+
+    vs. *ngIf:
+      *ngIf removes/adds DOM but the component is still in the initial bundle.
+      @defer can code-split the content into a separate chunk loaded on demand.
+
+    WITHOUT @defer:
+      Stats section renders immediately with the rest of the page, blocking
+      initial paint even if the user hasn't scrolled down to see it.
+  -->
+  @defer (on idle) {
+    <div class="stats-bar" *ngIf="revenueStats$ | async as stats">
+      <span>Total Orders: <strong>{{ stats.totalOrders }}</strong></span>
+      <span>Revenue: <strong>{{ stats.totalRevenue | currencyFormat }}</strong></span>
+    </div>
+  } @placeholder {
+    <div class="stats-bar stats-placeholder">
+      <span>Loading stats…</span>
+    </div>
+  }
 
   <!--
     Q58 (async pipe): Subscribes to orders$ Observable.

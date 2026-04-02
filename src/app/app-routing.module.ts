@@ -79,9 +79,9 @@ import { RouterModule, Routes } from '@angular/router';
 import { LoginComponent } from './login/login.component';
 import { ShopComponent } from './shop/shop.component';
 import { ProductReviewsComponent } from './reviews/product-reviews.component';
-import { OrderHistoryComponent } from './order-history/order-history.component';
 import { InvoiceComponent } from './invoice/invoice.component';
 import { AuthGuard } from './guards/auth.guard';
+import { roleGuard } from './guards/role.guard';
 import { orderResolver } from './core/order.resolver';
 
 /**
@@ -115,18 +115,35 @@ const routes: Routes = [
     data: { animation: 'shop' },
   },
 
-  // Reviews page — protected
+  // Reviews page — protected by both class-based AuthGuard AND functional roleGuard.
+  // Q125/Q150: Demonstrates mixing class-based + functional guards on the same route.
+  // AuthGuard (class): checks login state via constructor DI.
+  // roleGuard (function): uses inject() for DI — no class needed.
+  // Both must return true for the route to activate.
+  // Note: roleGuard also performs auth check, but AuthGuard is kept for demonstration.
   {
     path: 'reviews',
     component: ProductReviewsComponent,
-    canActivate: [AuthGuard],
+    canActivate: [AuthGuard, roleGuard],
     data: { animation: 'reviews' },
   },
 
-  // Order history — protected
+  // Order history — LAZY LOADED (Q64/Q86)
+  // loadChildren tells Angular: "Don't load OrderHistoryModule in the main bundle.
+  // Instead, create a separate chunk and load it only when the user navigates to /orders."
+  // This reduces the initial bundle size — users who never visit /orders never download this code.
+  //
+  // Q64 dynamic import syntax:
+  //   () => import('./path/to/module') returns a Promise<Module>
+  //   .then(m => m.OrderHistoryModule) extracts the module class from the chunk
+  //
+  // vs. Eager loading (what we had before):
+  //   { path: 'orders', component: OrderHistoryComponent }
+  //   → OrderHistoryComponent is in the initial bundle, loaded at startup
   {
     path: 'orders',
-    component: OrderHistoryComponent,
+    loadChildren: () => import('./order-history/order-history.module')
+      .then(m => m.OrderHistoryModule),
     canActivate: [AuthGuard],
     data: { animation: 'orders' },
   },

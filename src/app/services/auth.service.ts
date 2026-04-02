@@ -219,4 +219,24 @@ export class AuthService {
   getUser(): User | null {
     return this.currentUserSubject.getValue();
   }
+
+  /**
+   * Q123/Q124: Returns a simulated JWT token for the logged-in user.
+   *
+   * In production, this would return the real JWT stored during login:
+   *   getToken(): string | null {
+   *     return localStorage.getItem('auth_token');
+   *   }
+   *
+   * The AuthInterceptor calls this to attach the Authorization header
+   * to every outgoing HTTP request (Bearer token pattern).
+   *
+   * Returns null when not logged in — the interceptor skips the header.
+   */
+  getToken(): string | null {
+    const user = this.currentUserSubject.getValue();
+    if (!user) { return null; }
+    // Simulated JWT — in production this would be a real token from the login API
+    return `demo-jwt-${user.username}-${user.id}`;
+  }
 }

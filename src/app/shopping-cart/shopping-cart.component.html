@@ -88,6 +88,13 @@
             <!-- Line total = price × quantity, formatted with custom pipe -->
             {{ item.product.price * item.quantity | currencyFormat }}
           </div>
+          <!--
+            Q105 (exportAs): Access the directive instance via #hl="appHighlight".
+            hl.isHighlighted is a boolean property of the HighlightDirective instance
+            that tracks whether the mouse is currently over this element.
+            Shows a visual "selected" indicator when the user hovers over the row.
+          -->
+          <span class="hover-indicator" *ngIf="hl.isHighlighted">👆</span>
           <button class="remove-btn" (click)="removeItem(item.product.id)" title="Remove item">✕</button>
         </div>
 

@@ -102,7 +102,6 @@ import { CheckoutComponent } from './checkout/checkout.component';
 import { LoginComponent } from './login/login.component';
 import { ShopComponent } from './shop/shop.component';
 import { ProductReviewsComponent } from './reviews/product-reviews.component';
-import { OrderHistoryComponent } from './order-history/order-history.component';
 import { InvoiceComponent } from './invoice/invoice.component';
 
 // Q34 / Q35: InjectionToken + default config for DI
@@ -140,7 +139,7 @@ import { AppBootstrapService, initAppBootstrap } from './core/app-bootstrap.serv
     ShoppingCartComponent,       // Step 1: Cart display
     CheckoutComponent,           // Step 2: Shipping address form
     ProductReviewsComponent,     // Browse & submit product reviews (Q101, Q108)
-    OrderHistoryComponent,       // Past orders list (Q137 OnPush)
+    // OrderHistoryComponent — MOVED to OrderHistoryModule (Q64: lazy-loaded)
     InvoiceComponent,            // Printable invoice (Q142 route params)
   ],
 

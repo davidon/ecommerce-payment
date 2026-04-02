@@ -67,22 +67,27 @@ export class AuthInterceptor implements HttpInterceptor {
   constructor(private authService: AuthService) {}
 
   intercept(req: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
-    // ─── PATTERN 1: Token Attachment (commented out for demo) ───
-    // In a real app, we'd read the JWT token from AuthService and clone the request:
+    // ─── PATTERN 1: Token Attachment (Q123) ───
+    // Read the token from AuthService. If the user is logged in, clone the
+    // request with an Authorization header. If not, pass the original request.
     //
-    //   const token = this.authService.getToken();
-    //   const authReq = token
-    //     ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
-    //     : req;  // Don't add header if no token (e.g., login request)
-    //
-    // req.clone() creates a new HttpRequest with:
-    //   - All original properties (url, method, body, params)
-    //   - PLUS the new Authorization header
-    //   - The original `req` is UNTOUCHED (immutable)
+    // PATTERN 4 (Conditional skip): Don't attach tokens to auth endpoints
+    // (login, register) — those endpoints don't require authentication and
+    // sending a token to them is unnecessary/confusing.
+    const token = this.authService.getToken();
+    const isAuthEndpoint = req.url.includes('/auth/login') || req.url.includes('/auth/register');
+
+    const authReq = (token && !isAuthEndpoint)
+      ? req.clone({
+          // setHeaders merges with existing headers (doesn't replace them).
+          // The original request is UNTOUCHED — clone creates a new HttpRequest.
+          setHeaders: { Authorization: `Bearer ${token}` },
+        })
+      : req;  // No token or auth endpoint → pass original request unchanged
 
     // ─── PATTERN 3: Auto-Logout on 401 ───
-    // For demo, we just pass the original request and watch for 401 responses.
-    return next.handle(req).pipe(
+    // Forward the (possibly cloned) request and watch for 401 responses.
+    return next.handle(authReq).pipe(
       tap({
         error: (error) => {
           // HttpErrorResponse is Angular's wrapper for failed HTTP responses.

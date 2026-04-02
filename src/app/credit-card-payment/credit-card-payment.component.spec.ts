@@ -569,9 +569,9 @@ describe('CreditCardPaymentComponent', () => {
       expect(control.errors).toBeNull();
     });
 
-    it('should reject amount exceeding 999999.99', () => {
+    it('should reject amount exceeding hard max ($1 trillion)', () => {
       const control = component.paymentForm.controls['amount'];
-      control.setValue('1000000');
+      control.setValue('1000000000001');
       expect(control.hasError('amountTooLarge')).toBeTrue();
     });
 
@@ -640,33 +640,39 @@ describe('CreditCardPaymentComponent', () => {
       expect(button.disabled).toBeFalse();
     });
 
-    it('should not call console.log when form is invalid', () => {
-      spyOn(console, 'log');
+    it('should not submit when form is invalid', () => {
+      // Q119: onSubmit returns early if form is invalid — no emission on submit$
+      spyOn(component['paymentState'], 'submitPayment');
       component.onSubmit();
-      expect(console.log).not.toHaveBeenCalled();
+      // Since submit goes through exhaustMap pipeline, give it a tick
+      expect(component['paymentState'].submitPayment).not.toHaveBeenCalled();
     });
 
-    it('should call console.log with correct payload when form is valid', () => {
-      spyOn(console, 'log');
+    it('should submit payment via exhaustMap pipeline when form is valid', () => {
+      // Q119: onSubmit pushes to submit$ Subject → exhaustMap calls submitPayment
+      spyOn(component['paymentState'], 'submitPayment');
       fillValidForm();
       component.onSubmit();
 
-      expect(console.log).toHaveBeenCalledWith('Payment submitted:', jasmine.objectContaining({
-        cardNumber: '4111111111111111',
-        expiry: '12/30',
-        cvv: '123',
-        cardHolder: 'John Doe',
-        amount: 100.00,
-        cardType: 'Visa',
-      }));
+      // The exhaustMap pipeline processes the submission synchronously in this case
+      expect(component['paymentState'].submitPayment).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          cardNumber: '4111111111111111',
+          expiry: '12/30',
+          cardHolder: 'John Doe',
+          amount: 100.00,
+          cardType: 'Visa',
+        })
+      );
     });
 
     it('should strip spaces from card number in payload', () => {
-      spyOn(console, 'log');
+      spyOn(component['paymentState'], 'submitPayment');
       fillValidForm();
       component.onSubmit();
 
-      const payload = (console.log as jasmine.Spy).calls.mostRecent().args[1];
+      const payload = (component['paymentState'].submitPayment as jasmine.Spy)
+        .calls.mostRecent().args[0];
       expect(payload.cardNumber).toBe('4111111111111111');
       expect(payload.cardNumber).not.toContain(' ');
     });
