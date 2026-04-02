@@ -40,6 +40,16 @@
  *       setValidators() + updateValueAndValidity(). US → 5-digit ZIP,
  *       CA → A1A 1A1, GB → SW1A 1AA, etc.
  *
+ *   - Q44 (Async validator):
+ *       The promo code field uses PromoCodeService.validatePromoCode() as
+ *       an AsyncValidatorFn that simulates a 600ms server check. While it
+ *       runs the control shows status PENDING — the template shows a spinner.
+ *
+ *   - Q46 (FormArray):
+ *       extraEmails FormArray lets users add more recipient email addresses
+ *       dynamically. Each entry is a FormControl with Validators.email.
+ *       addExtraEmail() pushes new controls; removeExtraEmail(i) removes them.
+ *
  *   - Q50 (Cross-field validator):
  *       validateStateRequired() is a group-level validator that requires
  *       the state field when country is US or CA.
@@ -80,6 +90,8 @@ import {
 import {
   FormBuilder,
   FormGroup,
+  FormArray,
+  FormControl,
   Validators,
   AbstractControl,
   ValidationErrors,
@@ -88,6 +100,7 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
 import { ShippingAddress, CountryOption, SUPPORTED_COUNTRIES } from '../models/address.model';
+import { PromoCodeService, PromoResult } from '../services/promo-code.service';
 import { PaymentStateService } from '../credit-card-payment/payment-state.service';
 import { CartService } from '../services/cart.service';
 
@@ -111,6 +124,12 @@ export class CheckoutComponent implements OnInit, OnDestroy, AfterViewInit {
 
   /** Postal code placeholder — changes dynamically based on country (Q49) */
   postalCodeHint: string = SUPPORTED_COUNTRIES[0].postalCodeHint;
+
+  /**
+   * Q44: promo code validation result — populated by async validator after success.
+   * Bound to the template as a discount badge when the code is VALID.
+   */
+  promoResult: PromoResult | null = null;
 
   /**
    * Q54 (takeUntil):
@@ -138,6 +157,7 @@ export class CheckoutComponent implements OnInit, OnDestroy, AfterViewInit {
     private fb: FormBuilder,
     public cartService: CartService,
     private paymentState: PaymentStateService,
+    private promoService: PromoCodeService,  // Q44: async validator factory
   ) {}
 
   /**
@@ -148,6 +168,7 @@ export class CheckoutComponent implements OnInit, OnDestroy, AfterViewInit {
   ngOnInit(): void {
     this.createForm();
     this.setupCountryChangeListener();
+    this.watchPromoCode();
   }
 
   /**
@@ -184,6 +205,31 @@ export class CheckoutComponent implements OnInit, OnDestroy, AfterViewInit {
    *   validateStateRequired is applied at the GROUP level (not control level)
    *   because it needs to read multiple controls (country + state).
    */
+  /**
+   * Q46 (FormArray getter): typed access to the dynamic list of extra emails.
+   * The `as FormArray` cast is needed because form.get() returns AbstractControl.
+   */
+  get extraEmails(): FormArray {
+    return this.addressForm.get('extraEmails') as FormArray;
+  }
+
+  /**
+   * Q46: push a new blank email control to the array.
+   * Called by the "+ Add recipient" button in the template.
+   */
+  addExtraEmail(): void {
+    this.extraEmails.push(
+      new FormControl('', [Validators.required, Validators.email])
+    );
+  }
+
+  /**
+   * Q46: remove a recipient email at the given index.
+   */
+  removeExtraEmail(index: number): void {
+    this.extraEmails.removeAt(index);
+  }
+
   private createForm(): void {
     this.addressForm = this.fb.group({
       fullName: ['', [Validators.required, Validators.minLength(2)]],
@@ -204,6 +250,23 @@ export class CheckoutComponent implements OnInit, OnDestroy, AfterViewInit {
         Validators.required,
         Validators.email,  // Built-in email validator
       ]],
+
+      /**
+       * Q46 (FormArray): additional recipient emails (dynamic list).
+       * Starts empty; user can add/remove entries via addExtraEmail()/removeExtraEmail().
+       */
+      extraEmails: this.fb.array([]),
+
+      /**
+       * Q44 (Async Validator): promo code with server-side validation.
+       * Sync: pattern check (letters/digits, 4-12 chars).
+       * Async: simulated server round-trip via PromoCodeService.
+       * Control.status is PENDING while the async check runs.
+       */
+      promoCode: ['',
+        [Validators.pattern(/^[A-Z0-9]{4,12}$/i)],                  // sync: format
+        [this.promoService.validatePromoCode()],                      // async: server check
+      ],
     }, {
       /**
        * Q50 (Cross-field validator):
@@ -226,6 +289,23 @@ export class CheckoutComponent implements OnInit, OnDestroy, AfterViewInit {
    *
    * Uses takeUntil(this.destroy$) for automatic cleanup (Q54).
    */
+  /**
+   * Q44: Watch the promo code control's statusChanges so once it reaches
+   * VALID we can read the discount from the service and surface it in the UI.
+   */
+  private watchPromoCode(): void {
+    this.addressForm.get('promoCode')!.statusChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((status) => {
+        if (status === 'VALID') {
+          const control = this.addressForm.get('promoCode')!;
+          this.promoResult = this.promoService.getPromoResult(control);
+        } else {
+          this.promoResult = null;
+        }
+      });
+  }
+
   private setupCountryChangeListener(): void {
     this.addressForm.controls['country'].valueChanges.pipe(
       takeUntil(this.destroy$),  // Q54: auto-unsubscribe on destroy

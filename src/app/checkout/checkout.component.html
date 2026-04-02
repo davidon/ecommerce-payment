@@ -177,6 +177,73 @@
         </div>
       </div>
 
+      <!-- ─── Extra Recipient Emails (Q46: FormArray) ──────── -->
+      <!--
+        Q46: extraEmails is a FormArray. Each item is a FormControl<string>.
+        *ngFor iterates controls array. [formControlName]="i" binds by index.
+      -->
+      <div class="form-group" formArrayName="extraEmails" *ngIf="extraEmails.length > 0">
+        <label>Additional Notification Emails</label>
+        <div
+          *ngFor="let ctrl of extraEmails.controls; let i = index"
+          class="extra-email-row"
+        >
+          <input
+            [formControlName]="i"
+            type="email"
+            [placeholder]="'recipient' + (i + 2) + '@example.com'"
+          />
+          <button type="button" class="remove-btn-inline" (click)="removeExtraEmail(i)">✕</button>
+          <div class="error" *ngIf="ctrl.touched && ctrl.errors?.['required']">Email required.</div>
+          <div class="error" *ngIf="ctrl.touched && ctrl.errors?.['email']">Invalid email.</div>
+        </div>
+      </div>
+
+      <button type="button" class="add-email-btn" (click)="addExtraEmail()">
+        + Add recipient email
+      </button>
+
+      <!-- ─── Promo Code (Q44: Async Validator) ────────────── -->
+      <!--
+        Q44: promoCode control uses an AsyncValidatorFn (PromoCodeService).
+        Angular calls it only after all sync validators pass.
+        While running the Observable is open, control.status === 'PENDING'.
+        - control.pending  → show spinner
+        - control.valid    → show discount badge (promoResult)
+        - control.errors['invalidPromo']  → "Code not found"
+        - control.errors['expiredPromo']  → "Code expired"
+      -->
+      <div class="form-group promo-group">
+        <label for="promoCode">Promo Code <span class="optional">(optional)</span></label>
+        <div class="promo-input-row">
+          <input
+            id="promoCode"
+            type="text"
+            formControlName="promoCode"
+            placeholder="e.g. SAVE10"
+            autocomplete="off"
+            style="text-transform: uppercase"
+          />
+          <!-- Q44: PENDING state — show spinner while async validator runs -->
+          <span *ngIf="addressForm.get('promoCode')?.pending" class="promo-state pending">
+            ⏳ Checking…
+          </span>
+          <!-- Q44: VALID — show discount label -->
+          <span *ngIf="addressForm.get('promoCode')?.valid && promoResult" class="promo-state valid">
+            ✓ {{ promoResult!.label }}
+          </span>
+        </div>
+        <div class="error" *ngIf="addressForm.get('promoCode')?.touched && addressForm.get('promoCode')?.errors?.['pattern']">
+          Invalid format. Use letters and digits only (4–12 characters).
+        </div>
+        <div class="error" *ngIf="addressForm.get('promoCode')?.touched && addressForm.get('promoCode')?.errors?.['invalidPromo']">
+          Promo code not found. Try SAVE10 or SAVE20.
+        </div>
+        <div class="error" *ngIf="addressForm.get('promoCode')?.touched && addressForm.get('promoCode')?.errors?.['expiredPromo']">
+          This promo code has expired.
+        </div>
+      </div>
+
     </form>
   </div>
 </app-step-navigator>
