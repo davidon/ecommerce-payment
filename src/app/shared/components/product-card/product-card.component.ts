@@ -55,11 +55,17 @@ import {
   Component,
   Input,
   ContentChild,
+  ContentChildren,
   AfterContentInit,
+  OnDestroy,
   ElementRef,
+  QueryList,
+  Renderer2,
   ChangeDetectionStrategy,
   ViewEncapsulation,
 } from '@angular/core';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { Product } from '../../../models/product.model';
 
 @Component({
@@ -93,7 +99,7 @@ import { Product } from '../../../models/product.model';
    */
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ProductCardComponent implements AfterContentInit {
+export class ProductCardComponent implements AfterContentInit, OnDestroy {
 
   /**
    * Q7 (@Input() with setter — transforms value on arrival):
@@ -131,19 +137,50 @@ export class ProductCardComponent implements AfterContentInit {
   @ContentChild('cardAction') actionButton?: ElementRef;
 
   /**
+   * Q103 (@ContentChildren): live list of ALL projected action elements.
+   * If parent projects multiple #cardAction elements, QueryList tracks them.
+   */
+  @ContentChildren('cardAction', { read: ElementRef }) actionButtons!: QueryList<ElementRef<HTMLElement>>;
+
+  private destroy$ = new Subject<void>();
+
+  constructor(private renderer: Renderer2) {}
+
+  /**
    * Q5 (ngAfterContentInit — when @ContentChild is available):
    * @ContentChild is resolved AFTER the projected content initialises —
    * NOT in the constructor or ngOnInit. Using @ContentChild in ngOnInit
    * would give undefined because the projected content hasn't been stamped yet.
    */
   ngAfterContentInit(): void {
-    // Enhance accessibility: if parent projected an action button,
-    // ensure it has the correct ARIA role for screen readers.
-    if (this.actionButton?.nativeElement) {
-      const el = this.actionButton.nativeElement;
+    // Q110: use Renderer2 (SSR-safe) instead of direct nativeElement mutation.
+    this.enhanceProjectedActions();
+
+    // Q103: QueryList is live — re-apply enhancements if projected actions change.
+    this.actionButtons.changes
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.enhanceProjectedActions());
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private enhanceProjectedActions(): void {
+    this.actionButtons.forEach((ref: ElementRef<HTMLElement>) => {
+      const el = ref.nativeElement;
       if (!el.getAttribute('role')) {
-        el.setAttribute('role', 'button');
+        this.renderer.setAttribute(el, 'role', 'button');
       }
+      if (!el.getAttribute('aria-label')) {
+        this.renderer.setAttribute(el, 'aria-label', `Action for ${this.product.name}`);
+      }
+    });
+
+    // Keep backward compatibility with single ContentChild usage.
+    if (this.actionButton?.nativeElement && !this.actionButton.nativeElement.getAttribute('role')) {
+      this.renderer.setAttribute(this.actionButton.nativeElement, 'role', 'button');
     }
   }
 
