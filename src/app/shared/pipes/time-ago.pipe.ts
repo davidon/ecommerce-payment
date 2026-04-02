@@ -21,7 +21,13 @@
  *   IMPURE PIPE (pure: false):
  *     Angular calls transform() on EVERY change detection cycle.
  *     Change detection runs on every click, keystroke, HTTP response,
- *     timer tick, etc. This means the pipe re-evaluates constantly.
+ *     and timer tick — the pipe re-evaluates constantly.
+ *
+ *     Example — impure pipe call frequency:
+ *       // User clicks a button → CD runs → transform() called
+ *       // HTTP response arrives → CD runs → transform() called
+ *       // setTimeout fires      → CD runs → transform() called
+ *       // In a page with 20 pipes, that's 20 × transform() per cycle!
  *
  *     Performance: Expensive — runs very frequently. Use sparingly.
  *     Use for: Pipes whose output depends on time, global state, or

@@ -5,48 +5,57 @@
  *
  * ─── Q101: ng-template + ngTemplateOutlet (Status Badge) ───
  *
- *   CONCEPT:
- *     See product-reviews.component.ts for full ng-template explanation.
- *     Here, the #statusBadge ng-template is a reusable badge that displays
- *     an order status icon + label with dynamic CSS class.
+ *   ng-template defines a reusable fragment that is NOT rendered by default.
+ *   It only renders when stamped out via *ngTemplateOutlet with a context object.
  *
- *   vs. Creating a StatusBadgeComponent:
- *     For a simple badge (just an icon + text + CSS class), ng-template is
- *     lighter — no separate component class, no @Input declarations.
- *     If the badge needed complex logic (click handlers, state), a component
- *     would be more appropriate.
+ *   Example — define once, stamp twice with different data:
+ *     // Define:
+ *     <ng-template #statusBadge let-status="status" let-icon="icon">
+ *       <span [ngClass]="status">{{ icon }} {{ status | titlecase }}</span>
+ *     </ng-template>
+ *     // Stamp:
+ *     <ng-container *ngTemplateOutlet="statusBadge;
+ *       context: { status: order.status, icon: getStatusIcon(order.status) }">
+ *     </ng-container>
+ *
+ *   vs. a StatusBadgeComponent: ng-template is lighter for simple display
+ *   (no class, no @Input). Use a component when you need lifecycle hooks or state.
  *
  * ─── Q108: ng-container for Structural Directive Grouping ───
  *
- *   CONCEPT:
- *     ng-container adds NO DOM element — it's purely structural.
- *     Used here to nest *ngIf inside *ngIf without extra <div> wrappers:
- *       <ng-container *ngIf="orders$ | async as orders">
- *         <ng-container *ngIf="orders.length > 0; else noOrders">
- *     Without ng-container, we'd need two nested <div> elements that
- *     would break the intended CSS layout.
+ *   ng-container adds NO DOM element — it's purely structural.
+ *   Used to nest *ngIf inside *ngIf without extra <div> wrappers:
+ *
+ *   Example:
+ *     <ng-container *ngIf="orders$ | async as orders">
+ *       <ng-container *ngIf="orders.length > 0; else noOrders">
+ *         ...order cards...
+ *       </ng-container>
+ *     </ng-container>
  *
  * ─── Q137: OnPush Change Detection ───
  *
- *   CONCEPT:
- *     See product-reviews.component.ts for full OnPush explanation.
- *     Works here because orders$ is subscribed via | async (trigger #3)
- *     and no mutable @Input state is involved.
+ *   OnPush tells Angular: "Only check this component when:"
+ *     1. An @Input() reference changes (new object, not mutation)
+ *     2. An event handler fires inside THIS component
+ *     3. An Observable subscribed via | async emits a new value
+ *     4. ChangeDetectorRef.markForCheck() is called manually
+ *
+ *   Works here because orders$ is subscribed via | async (trigger #3)
+ *   and no mutable @Input state is involved.
  *
  * ─── Q142: routerLink Navigation ───
  *
- *   CONCEPT:
- *     routerLink is a DIRECTIVE (not a component) that turns an <a> element
- *     into an Angular Router navigation link.
+ *   routerLink is a DIRECTIVE that turns an <a> element into an Angular
+ *   Router navigation link (client-side, no page reload).
  *
- *   Static vs Dynamic routerLink:
- *     routerLink="/shop"               — static string, navigates to /shop
- *     [routerLink]="['/invoice', id]"  — dynamic array, navigates to /invoice/ORD-123
- *     The array syntax builds the URL from segments: '/invoice' + '/' + id
+ *   Example — static vs dynamic:
+ *     routerLink="/shop"               // static string → /shop
+ *     [routerLink]="['/invoice', id]"  // dynamic array → /invoice/ORD-123
  *
  *   routerLink vs href:
- *     routerLink — client-side navigation (SPA, no page reload, preserves state)
- *     href       — full page reload (browser navigates, app reinitializes)
+ *     routerLink — SPA navigation, no page reload, preserves state
+ *     href       — full page reload, app reinitializes
  *
  * Other Q-topics:
  *   Q135 (timeAgo pipe):    {{ order.date | timeAgo }} in template

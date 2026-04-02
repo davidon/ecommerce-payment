@@ -110,7 +110,13 @@ import { StarRatingControlComponent } from './components/star-rating-control/sta
   /**
    * Q94 (imports):
    *   Other modules whose exports SharedModule itself needs.
-   *   CommonModule provides *ngIf, *ngFor, ngClass, ngStyle, pipes (date, uppercase, etc.)
+   *
+   *   CommonModule directives + pipes used in templates:
+   *     <div *ngIf="show">              <!-- structural directive -->
+   *     <li *ngFor="let x of items">    <!-- iteration -->
+   *     <p [ngClass]="{'active': on}">  <!-- class binding -->
+   *     {{ price | currency:'USD' }}     <!-- built-in pipe -->
+   *
    *   FormsModule provides ngModel for template-driven forms.
    *   ReactiveFormsModule provides formGroup, formControlName for reactive forms.
    *   RouterModule provides routerLink, routerLinkActive for NavigationComponent.

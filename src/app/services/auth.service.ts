@@ -87,13 +87,21 @@
  *
  * ─── Q125: CanActivate Guard ───
  *
- *   CONCEPT:
- *     CanActivate is a route guard interface. The router calls canActivate()
- *     before navigating to a protected route. If it returns false or a UrlTree,
- *     navigation is blocked/redirected.
+ *   CanActivate is a route guard interface. The router calls canActivate()
+ *   before navigating to a protected route. If it returns false or a UrlTree,
+ *   navigation is blocked/redirected.
  *
- *   HERE: AuthGuard injects this service and calls isLoggedIn() to decide
- *   whether to allow route activation. See auth.guard.ts for the full guard.
+ *   Example — guard usage in route config:
+ *     { path: 'shop', canActivate: [AuthGuard], component: ShopComponent }
+ *
+ *   AuthGuard injects this service and calls isLoggedIn() to decide whether
+ *   to allow route activation. If not logged in, it returns a UrlTree
+ *   redirect to /login with the attempted URL as a queryParam:
+ *
+ *   Example — guard redirect:
+ *     return this.router.createUrlTree(['/login'], {
+ *       queryParams: { returnUrl: state.url }
+ *     });
  * ═══════════════════════════════════════════════════════════════════
  */
 

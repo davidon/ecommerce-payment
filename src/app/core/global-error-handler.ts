@@ -28,8 +28,14 @@
  *     DEFAULT (Angular's built-in):
  *       Just does console.error(error). No reporting, no user notification.
  *     CUSTOM (this class):
- *       Can send errors to a monitoring service (Sentry, LogRocket, etc.),
- *       show a user-friendly error toast, navigate to an error page, etc.
+ *       Can send errors to a monitoring service, show a toast, or redirect.
+ *
+ *       Example — production error handler:
+ *         handleError(error: any): void {
+ *           Sentry.captureException(error);          // report to monitoring
+ *           this.toastService.show('Something went wrong');  // user-friendly notification
+ *           console.error('[GlobalError]', error);    // still log locally
+ *         }
  *
  *   WHY USE Injector INSTEAD OF CONSTRUCTOR DI:
  *     Normal DI: constructor(private router: Router) { }

@@ -24,8 +24,13 @@
  *   - Q2  (ViewEncapsulation.None):
  *       Toast renders at the app root level (outside any component's shadow).
  *       ViewEncapsulation.None ensures the toast DOES apply its styles globally
- *       — this is one of the few valid use cases for None (Q2 P.S.3):
- *       the widget intentionally sets global overlay positioning styles.
+       — this is one of the few valid use cases for None:
+       the widget intentionally sets global overlay positioning styles.
+
+       Three modes recap:
+         Emulated  → 99% of cases. Scoped styles + global design system.
+         None      → Widget sets global overlay/positioning styles (this toast).
+         ShadowDom → Embedding Angular as a web component in 3rd-party page.
  *
  *   - Q9  (OnPush):
  *       Properties are set once by ToastService via ref.instance.* after creation.
@@ -53,7 +58,7 @@ import { ToastType } from '../../../services/toast.service';
    * position: fixed to overlay the page. ViewEncapsulation.Emulated would
    * scope the style but the component is inserted outside any Angular host
    * element — the _ngcontent-* scoping attributes won't match.
-   * None is the correct choice here (Q2 P.S.3 — embedding/overlay scenario).
+   * None is the correct choice for overlays rendered outside Angular's component tree.
    */
   encapsulation: ViewEncapsulation.None,
 

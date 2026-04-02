@@ -14,8 +14,11 @@
  *       so `.card` here does NOT affect any other `.card` class in the app.
  *       Angular adds _ngcontent-* attributes to enforce isolation.
  *       Global styles (Bootstrap, Tailwind, app styles.scss) still flow IN.
- *       ShadowDom would block global styles — not suitable here because we
- *       want the global design system to apply (Q2 P.S.3).
+ *
+ *       Three modes and when to use each:
+ *         Emulated  → 99% of cases. Scoped styles + global design system flows in.
+ *         None      → Widget intentionally sets global styles (e.g. overlay/toast).
+ *         ShadowDom → Embedding Angular as a web component in a third-party page.
  *
  *   - Q5  (@ContentChild — queries projected content):
  *       Queries the <button> element projected by the parent via <ng-content>.
@@ -25,12 +28,21 @@
  *   - Q6  (ng-content multi-slot projection):
  *       Three named slots: [card-badge], [card-actions], and default catch-all.
  *       Parent injects any content it wants into these slots.
- *       This is exactly like Laravel Blade named slots (Q6 P.S.).
+ *
+ *       Example — multi-slot usage:
+ *         <app-product-card [product]="item">
+ *           <span card-badge>SALE</span>           <!-- slot 1 -->
+ *           <button card-actions>Add</button>       <!-- slot 2 -->
+ *           <p>Free delivery over $100</p>          <!-- default slot -->
+ *         </app-product-card>
  *
  *   - Q9  (ChangeDetectionStrategy.OnPush):
  *       Re-renders ONLY when @Input() reference changes or an event fires.
- *       Since `product` is a typed interface (Q78), parent must pass a new
- *       object reference when updating — not mutate the existing one (Q9 P.S.).
+ *       Parent must pass a new object reference when updating — not mutate.
+ *
+ *       Example — correct immutable update:
+ *         // WRONG: product.price = 20;  (mutation, OnPush won't detect)
+ *         // RIGHT: this.product = { ...this.product, price: 20 };
  *
  *   - Q7  (@Input() setter for transformation):
  *       The `product` input uses a setter to transform/validate the value
@@ -82,8 +94,8 @@ import { Product } from '../../../models/product.model';
    *
    * When to choose:
    *   Emulated  → 99% of cases. Scoped styles + global design system works.
-   *   None      → When this widget intentionally sets global styles (e.g. dark mode toggler).
-   *   ShadowDom → When embedding Angular as a web component in a 3rd-party page.
+   * None      → Widget intentionally sets global styles (overlay, toast, dark-mode toggler).
+   *   ShadowDom → Embedding Angular as a web component in a 3rd-party page.
    */
   encapsulation: ViewEncapsulation.Emulated,
 
