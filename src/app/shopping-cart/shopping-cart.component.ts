@@ -9,6 +9,16 @@
  *   and navigation to checkout.
  *
  * Angular Concepts Demonstrated:
+  *   - Q4  (@ViewChildren / QueryList):
+  *       Tracks all <app-product-card> child components in the catalogue grid
+  *       via a QueryList. The .changes Observable fires whenever cards are
+  *       added/removed (e.g. filtering). Demonstrates live collection tracking.
+  *
+  *   - Q1  (PromoCountdownComponent — standalone):
+  *       The flash-sale countdown is a standalone component imported into
+  *       SharedModule's imports (not declarations). Used in the cart template
+  *       to show a live flash-sale timer above the cart header.
+  *
  *   - Q3 / Q83 / Q84 (OnPush Change Detection):
  *       Uses ChangeDetectionStrategy.OnPush for performance. Only re-renders
  *       when Observable data (via async pipe) emits new values. All cart data
@@ -70,6 +80,9 @@ import {
   OnInit,
   OnDestroy,
   ChangeDetectionStrategy,
+  ViewChildren,
+  QueryList,
+  AfterViewInit,
 } from '@angular/core';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -77,6 +90,8 @@ import { takeUntil } from 'rxjs/operators';
 import { CartService } from '../services/cart.service';
 import { PaymentStateService } from '../credit-card-payment/payment-state.service';
 import { Product, CartItem } from '../models/product.model';
+import { ToastService } from '../services/toast.service';
+import { ProductCardComponent } from '../shared/components/product-card/product-card.component';
 
 @Component({
   selector: 'app-shopping-cart',
@@ -85,7 +100,7 @@ import { Product, CartItem } from '../models/product.model';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,  // Q3, Q83, Q84
 })
-export class ShoppingCartComponent implements OnInit, OnDestroy {
+export class ShoppingCartComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /**
    * Q54 (takeUntil for unsubscribing):
@@ -107,6 +122,28 @@ export class ShoppingCartComponent implements OnInit, OnDestroy {
   availableProducts: Product[] = [];
 
   /**
+   * Q4 (@ViewChildren / QueryList — live collection of child components):
+   * Queries ALL <app-product-card> instances rendered by *ngFor in the template.
+   * QueryList is LIVE — it updates automatically when items are added/removed
+   * (e.g., if we add filtering that removes cards from the DOM).
+   *
+   * @ViewChildren vs @ViewChild (Q4):
+   *   @ViewChild    → returns the FIRST match only
+   *   @ViewChildren → returns ALL matches as a QueryList<T>
+   *
+   * The .changes Observable fires whenever the QueryList updates, so we can
+   * react to catalogue changes (e.g. log analytics, update a count badge).
+   */
+  @ViewChildren(ProductCardComponent) productCards!: QueryList<ProductCardComponent>;
+
+  /**
+   * Flash-sale deadline for PromoCountdownComponent (Q1 standalone).
+   * Set to 2 hours from app start to simulate a live flash sale.
+   * In production this would come from an API (Q71) or CMS.
+   */
+  readonly flashSaleDeadline: Date = new Date(Date.now() + 2 * 60 * 60 * 1000);
+
+  /**
    * Constructor — DI only (Q82).
    * CartService is a singleton (providedIn: 'root', Q31) — same instance
    * shared with CheckoutComponent, AppComponent, etc.
@@ -114,6 +151,7 @@ export class ShoppingCartComponent implements OnInit, OnDestroy {
   constructor(
     public cartService: CartService,    // public: accessed in template via async pipe
     private paymentState: PaymentStateService,
+    private toastService: ToastService, // Q8: triggers dynamic toast notifications
   ) {}
 
   /**
@@ -124,6 +162,23 @@ export class ShoppingCartComponent implements OnInit, OnDestroy {
    */
   ngOnInit(): void {
     this.availableProducts = this.cartService.products;
+  }
+
+  /**
+   * Q4 (ngAfterViewInit — when @ViewChildren is available):
+   * QueryList is populated AFTER the view renders — not in ngOnInit.
+   * Here we subscribe to .changes to react whenever product cards are
+   * added/removed (live QueryList). This is where to run post-render logic.
+   */
+  ngAfterViewInit(): void {
+    // Q4: subscribe to QueryList.changes — fires when cards are added/removed
+    this.productCards.changes
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((cards: QueryList<ProductCardComponent>) => {
+        // Could update analytics, adjust layout, etc.
+        // Console log just to show it's live (remove in prod)
+        // console.log('Product cards in DOM:', cards.length);
+      });
   }
 
   /**
@@ -165,6 +220,8 @@ export class ShoppingCartComponent implements OnInit, OnDestroy {
   /** Add an available product to the cart */
   addToCart(product: Product): void {
     this.cartService.addToCart(product);
+    // Q8: show a toast notification dynamically when item is added to cart
+    this.toastService.success(`${product.name} added to cart!`, '🛒 Cart Updated');
   }
 
   /** Navigate to checkout step via the shared PaymentStateService */

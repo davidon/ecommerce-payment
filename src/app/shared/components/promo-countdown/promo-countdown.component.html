@@ -1,0 +1,29 @@
+<!-- Q1 (standalone component) - PromoCountdown template -->
+
+<div *ngIf="!isExpired" class="promo-countdown">
+  <div class="promo-header">
+    <span class="promo-label">{{ promoLabel }}</span>
+    <span class="discount-badge">{{ discountBadge }}</span>
+  </div>
+
+  <div class="countdown-timer">
+    <div class="time-unit">
+      <span class="time-value">{{ hours }}</span>
+      <span class="time-label">HRS</span>
+    </div>
+    <span class="time-separator">:</span>
+    <div class="time-unit">
+      <span class="time-value">{{ minutes }}</span>
+      <span class="time-label">MIN</span>
+    </div>
+    <span class="time-separator">:</span>
+    <div class="time-unit">
+      <span class="time-value">{{ seconds }}</span>
+      <span class="time-label">SEC</span>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="isExpired" class="promo-expired">
+  Sale has ended. Check back for more deals!
+</div>

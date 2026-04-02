@@ -6,6 +6,11 @@
   Angular Concepts Demonstrated:
     - Q6  (ng-content):   Content projected into step-navigator wrapper.
     - Q7  (ng-template):  *ngIf;else for empty cart vs filled cart.
+    - Q1  (PromoCountdownComponent standalone): flash-sale live countdown.
+    - Q2  (ViewEncapsulation): ProductCardComponent uses Emulated explicitly.
+    - Q4  (@ViewChildren): ProductCardComponents tracked as live QueryList.
+    - Q5  (@ContentChild): ProductCardComponent queries projected action btn.
+    - Q6  (app-product-card multi-slot): badge, actions, default slot.
     - Q14 (ngClass):      Dynamic class for in-stock/out-of-stock badges.
     - Q15 (ngStyle):      Dynamic opacity for out-of-stock products.
     - Q17 (currencyFormat pipe): Custom pipe for price formatting.
@@ -30,6 +35,14 @@
   (next)="proceedToCheckout()"
 >
   <div class="cart-page">
+    <!-- Q1 (standalone PromoCountdownComponent): flash-sale countdown banner.
+         flashSaleDeadline is set in the component class to 2h from load time. -->
+    <app-promo-countdown
+      [saleEndTime]="flashSaleDeadline"
+      promoLabel="🔥 Flash Sale — Free Shipping on Orders Over $50!"
+      discountBadge="TODAY ONLY"
+    ></app-promo-countdown>
+
     <h2>🛒 Shopping Cart</h2>
 
     <!-- ─── Cart Items List ──────────────────────────────────── -->
@@ -110,31 +123,42 @@
     <!-- ─── Available Products Catalogue ─────────────────────── -->
     <h3 class="catalogue-title">Available Products</h3>
     <div class="products-grid">
-      <!-- Q22: *ngFor with trackBy for product cards (Q85).
-           Q15: [ngStyle] dynamically sets opacity for out-of-stock items. -->
-      <div
-        class="product-card"
+      <!--
+        Q4 (@ViewChildren): Each app-product-card below is tracked by
+        @ViewChildren(ProductCardComponent) as a live QueryList in the component.
+
+        Q6 (ng-content multi-slot): we project into three named slots:
+          [card-badge]   → "SALE" or "NEW" badge
+          [card-actions] → "Add to Cart" button
+          default slot   → delivery note or tag line
+
+        Q5 (@ContentChild): ProductCardComponent queries the projected
+        #cardAction button and adds a11y role attribute to it.
+      -->
+      <app-product-card
         *ngFor="let product of availableProducts; trackBy: trackByProduct"
-        [ngStyle]="{ 'opacity': product.inStock ? 1 : 0.5 }"
+        [product]="product"
       >
-        <div class="product-image">{{ product.image }}</div>
-        <h4>{{ product.name }}</h4>
-        <p class="product-desc">{{ product.description }}</p>
-        <div class="product-footer">
-          <span class="product-price">{{ product.price | currencyFormat }}</span>
-          <!-- Q14: [ngClass] for dynamic badge styling based on stock status -->
-          <span class="stock-badge" [ngClass]="{ 'in-stock': product.inStock, 'out-of-stock': !product.inStock }">
-            {{ product.inStock ? 'In Stock' : 'Out of Stock' }}
-          </span>
-        </div>
+        <!-- Q6 slot 1: badge — show SALE on sale items, NEW on first two -->
+        <span card-badge class="stock-badge"
+          [ngClass]="{ 'in-stock': product.inStock, 'out-of-stock': !product.inStock }">
+          {{ product.inStock ? '✓ In Stock' : '✗ Out of Stock' }}
+        </span>
+
+        <!-- Q6 default slot: small delivery note -->
+        <small *ngIf="product.inStock">🚚 Free delivery on orders over $50</small>
+
+        <!-- Q6 slot 2: action button — Q5 @ContentChild queries #cardAction -->
         <button
+          #cardAction
+          card-actions
           class="add-btn"
           (click)="addToCart(product)"
           [disabled]="!product.inStock"
         >
           {{ product.inStock ? 'Add to Cart' : 'Unavailable' }}
         </button>
-      </div>
+      </app-product-card>
     </div>
   </div>
 </app-step-navigator>

@@ -1,0 +1,72 @@
+<!--
+  ═══════════════════════════════════════════════════════════════════════════
+  Product Card Template
+  ═══════════════════════════════════════════════════════════════════════════
+
+  Q6 (ng-content multi-slot projection):
+    Three named slots defined with CSS attribute selectors:
+      [card-badge]   → optional sale/new badge injected by parent
+      [card-actions] → add-to-cart or wishlist buttons from parent
+      default        → catch-all for extra content (tags, delivery note)
+
+  Q10 (ng-template with *ngIf;else):
+    Shows "Out of Stock" overlay when product.inStock is false.
+    Uses <ng-template #outOfStock> as the else branch.
+
+  Q19 (*ngIf removes from DOM):
+    The badge slot wrapper uses *ngIf="false" guard-free — the parent simply
+    chooses whether to project into [card-badge] or not.
+  ═══════════════════════════════════════════════════════════════════════════
+-->
+
+<div class="product-card" [class.out-of-stock]="!product.inStock">
+
+  <!-- ── Badge slot (Q6: named ng-content slot) ───────────────────────── -->
+  <!-- Parent projects: <span card-badge class="badge-sale">SALE</span> -->
+  <div class="card-badge-slot">
+    <ng-content select="[card-badge]"></ng-content>
+  </div>
+
+  <!-- ── Product image ────────────────────────────────────────────────── -->
+  <div class="card-image">
+    <span class="product-emoji" role="img" [attr.aria-label]="product.name">
+      {{ product.image }}
+    </span>
+
+    <!-- Q10 (ng-template else): out-of-stock overlay when inStock is false -->
+    <div *ngIf="product.inStock; else outOfStockBadge" class="in-stock-indicator">
+      ✓ In Stock
+    </div>
+    <ng-template #outOfStockBadge>
+      <div class="out-of-stock-overlay">Out of Stock</div>
+    </ng-template>
+  </div>
+
+  <!-- ── Product details ──────────────────────────────────────────────── -->
+  <div class="card-body">
+    <h3 class="product-name">{{ product.name }}</h3>
+    <p class="product-category">{{ product.category }}</p>
+
+    <!-- shortDescription uses the getter from the component (Q7 setter pattern) -->
+    <p class="product-description">{{ shortDescription }}</p>
+
+    <div class="product-price">
+      <!-- Q17 (currencyFormat pipe) — provided by SharedModule -->
+      {{ product.price | currencyFormat }}
+    </div>
+  </div>
+
+  <!-- ── Default slot: catch-all for extra projected content ──────────── -->
+  <!-- Q6 (default ng-content): parent can project tags, promo text, etc.  -->
+  <div class="card-extra">
+    <ng-content></ng-content>
+  </div>
+
+  <!-- ── Actions slot (Q6: named ng-content slot) ─────────────────────── -->
+  <!-- Parent projects: <button #cardAction card-actions>Add to Cart</button> -->
+  <!-- @ContentChild queries this projected button (Q5)                      -->
+  <div class="card-actions-slot">
+    <ng-content select="[card-actions]"></ng-content>
+  </div>
+
+</div>

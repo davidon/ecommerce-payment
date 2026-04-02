@@ -68,6 +68,16 @@ import { UnlessDirective } from './directives/unless.directive';
 import { StepNavigatorComponent } from './components/step-navigator/step-navigator.component';
 import { NavigationComponent } from './components/navigation/navigation.component';
 
+// Q2 / Q5 / Q6 / Q9: ProductCardComponent — reusable product display card
+import { ProductCardComponent } from './components/product-card/product-card.component';
+
+// Q8: ToastComponent — instantiated dynamically by ToastService.createComponent()
+import { ToastComponent } from './components/toast/toast.component';
+
+// Q1: PromoCountdownComponent — standalone component; imported here (not declared)
+// so NgModule-based templates can use <app-promo-countdown>
+import { PromoCountdownComponent } from './components/promo-countdown/promo-countdown.component';
+
 @NgModule({
   /**
    * Q94 (declarations):
@@ -91,6 +101,8 @@ import { NavigationComponent } from './components/navigation/navigation.componen
                                 // Opposite of *ngIf: renders when condition is FALSE
     StepNavigatorComponent,     // Q6: Uses <ng-content> for content projection
     NavigationComponent,        // Q142/Q143: App header with routerLink + routerLinkActive
+    ProductCardComponent,       // Q2/Q5/Q6/Q9: Reusable product card with content projection
+    ToastComponent,             // Q8: Dynamic component created by ToastService
   ],
 
   /**
@@ -106,6 +118,7 @@ import { NavigationComponent } from './components/navigation/navigation.componen
     FormsModule,                // ngModel (template-driven forms)
     ReactiveFormsModule,        // formGroup, formControlName (reactive forms)
     RouterModule,               // routerLink, routerLinkActive (for nav component)
+    PromoCountdownComponent,    // Q1: standalone component — imported (not declared)
   ],
 
   /**
@@ -138,6 +151,9 @@ import { NavigationComponent } from './components/navigation/navigation.componen
     UnlessDirective,            // *appUnless="condition"
     StepNavigatorComponent,     // <step-navigator> with ng-content
     NavigationComponent,        // <app-navigation> sticky nav bar
+    ProductCardComponent,       // <app-product-card> reusable card (Q2/Q5/Q6/Q9)
+    ToastComponent,             // Q8: exported so AppModule can use it in createComponent()
+    PromoCountdownComponent,    // Q1: standalone — re-export so importers get it
   ],
 })
 export class SharedModule {}

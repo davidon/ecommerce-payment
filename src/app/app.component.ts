@@ -63,9 +63,10 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
-import { Component } from '@angular/core';
+import { Component, OnInit, ViewContainerRef } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { routeAnimations } from './core/route-animations';
+import { ToastService } from './services/toast.service';
 
 @Component({
   // Q1: selector tells Angular to render this component wherever <app-root> appears.
@@ -86,6 +87,27 @@ import { routeAnimations } from './core/route-animations';
 })
 export class AppComponent {
   title = 'credit-card-payment-app';
+
+  /**
+   * Q8 (dynamic component — register ViewContainerRef for ToastService):
+   * ToastService.createComponent(ToastComponent) needs a ViewContainerRef anchor
+   * to insert toast elements into the DOM. We provide the app root container here
+   * so toasts always appear above all routed page content.
+   *
+   * AppComponent is the right place because:
+   *   - It's above <router-outlet>, so toasts persist across navigation
+   *   - Its ViewContainerRef is at the document root level
+   */
+  constructor(
+    private viewContainerRef: ViewContainerRef,
+    private toastService: ToastService,
+  ) {}
+
+  ngOnInit(): void {
+    // Q8: register this component's ViewContainerRef so ToastService
+    // can call createComponent(ToastComponent) into the app root
+    this.toastService.setContainer(this.viewContainerRef);
+  }
 
   /**
    * Q143 (Route Animations) - Extract the animation key from the active route.
