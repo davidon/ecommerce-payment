@@ -79,12 +79,15 @@ src/app/
 
 | Feature | Technologies Used |
 |---|---|
-| **Authentication** | BehaviorSubject state, class-based CanActivate guard, functional CanActivateFn, `inject()`, UrlTree redirect, role-based route data |
+| **Authentication** | BehaviorSubject state, 3 user roles (customer/merchant/admin), class-based CanActivate guard, functional CanActivateFn, `inject()`, UrlTree redirect, role-based route data, MerchantGuard ownership check |
+| **Multi-Merchant** | MerchantService registry, BehaviorSubject active merchant, merchantResolver, route-scoped `/m/:slug/...`, per-merchant branding (logo/color/products), ownerUsername linking, MerchantSelectComponent landing page |
+| **Merchant Portal** | Lazy-loaded MerchantPortalModule, dashboard (stats/quick actions), product CRUD (add/edit/toggle stock/remove), order management (status updates), settings (branding editor), MerchantGuard protection |
+| **Admin Portal** | Lazy-loaded AdminModule, admin-specific login, merchant list CRUD, owner assignment, merchant detail view, AdminGuard role check |
 | **HTTP Layer** | HttpClient typed CRUD, HttpParams/HttpHeaders, retry with exponential backoff, forkJoin parallel requests, switchMap search cancellation, observe modes (body/response/events), file upload with progress |
 | **Interceptor Chain** | Three-interceptor pipeline: logging (timing) → auth (token attachment + 401) → loading (request counting). All via `HTTP_INTERCEPTORS` multi-provider. Request immutability via `req.clone()` |
 | **Global Error Handling** | Custom `ErrorHandler` override, `Injector.get()` for lazy dependency resolution, error type routing (HttpErrorResponse vs Error) |
 | **App Bootstrap** | `APP_INITIALIZER` multi-provider, factory function returns Promise, blocks rendering until config loaded |
-| **Routing** | Eager routes + lazy-loaded module (`loadChildren` dynamic import), route params (`:orderId`), query params (`returnUrl`), route data, functional resolver, wildcard redirect, route animations |
+| **Routing** | Eager routes + 3 lazy-loaded modules (`OrderHistoryModule`, `MerchantPortalModule`, `AdminModule`), multi-merchant `/m/:slug/...` routing, route params (`:orderId`, `:merchantSlug`), query params (`returnUrl`), route data, functional resolver, merchantResolver, wildcard redirect, route animations |
 | **Route Animations** | `trigger/transition/query/group/animate` definitions, `[@routeAnimation]` binding, route data animation keys |
 | **Reactive Forms** | FormBuilder, FormGroup, FormArray (dynamic fields), sync validators (Luhn, expiry, name, postal), async validators (promo code with timer+switchMap), cross-field validators (password match), dynamic validator swapping (`setValidators`), `valueChanges` stream |
 | **Custom Form Control** | `ControlValueAccessor` interface, `NG_VALUE_ACCESSOR` multi-provider with `forwardRef`, star-rating widget |
@@ -97,9 +100,9 @@ src/app/
 | **Directives** | Attribute directive: `@HostBinding`, `@HostListener`, `exportAs` for template API access. Structural directive: `TemplateRef`, `ViewContainerRef`, `createEmbeddedView`/`clear` |
 | **Pipes** | Pure pipes (currency, truncate), impure pipe (timeAgo), multi-argument pipes, `async` pipe for Observable subscription |
 | **DI System** | `providedIn: 'root'` tree-shakable singletons, `InjectionToken<T>` for non-class values, `useValue`/`useClass`/`useFactory`/`useExisting` provider recipes, `multi: true` array providers, `@Optional`/`@Inject` decorators, `inject()` function in functional guards |
-| **Module Architecture** | Root NgModule (`AppModule`), feature module (`CreditCardPaymentModule`), lazy-loaded module (`OrderHistoryModule` with `forChild`), shared module (`SharedModule` for re-export) |
+| **Module Architecture** | Root NgModule (`AppModule`), feature module (`CreditCardPaymentModule`), 3 lazy-loaded modules (`OrderHistoryModule`, `MerchantPortalModule`, `AdminModule` with `forChild`), shared module (`SharedModule` for re-export) |
 | **Testing** | Component tests with `TestBed`, service mocking with `jasmine.createSpyObj`, `fakeAsync`/`tick` for async validators, directive tests with host components, pipe unit tests, `HttpTestingController` for HTTP assertions, `NO_ERRORS_SCHEMA` for shallow rendering |
-| **Lazy Loading** | `loadChildren: () => import(...)` dynamic import, `RouterModule.forChild()` in feature module, results in separate JS chunk |
+| **Lazy Loading** | `loadChildren: () => import(...)` dynamic import, `RouterModule.forChild()` in feature modules, produces 3 separate JS chunks (order-history, merchant-portal, admin) |
 | **Security** | PAN masking (never raw card number in state), token origin allowlist (Bearer sent only to own API), open redirect prevention (returnUrl validation), production-safe logging (query params stripped, errors redacted via `isDevMode()`), password complexity (regex pattern), Angular auto-sanitization (no innerHTML bypass) |
 | **SEO** | Per-route `Title`/`Meta` services, `<meta description>` + `<meta keywords>` targeting "cheap vitamins supplements OTC", Open Graph + Twitter Card meta, JSON-LD Schema.org `WebSite` + `Organization` structured data, semantic product catalogue (vitamin/supplement names + descriptions) |
 
@@ -169,6 +172,9 @@ Route data example:
 │  │ • Token in memory only (never localStorage — XSS safe)        │   │
 │  │ • AuthInterceptor: origin-allowlisted token attachment         │   │
 │  │ • Auto-logout on 401 + redirect to /login                     │   │
+│  │ • 3 user roles: customer, merchant owner, admin                │   │
+│  │ • 4 route guards: AuthGuard, roleGuard, MerchantGuard, Admin  │   │
+│  │ • MerchantGuard: verifies ownership (slug match or admin)     │   │
 │  │ • Route guards (UX only) — server must enforce independently  │   │
 │  │ • returnUrl validated (blocks // and absolute URLs)            │   │
 │  └────────────────────────────────────────────────────────────────┘   │
@@ -193,7 +199,7 @@ Route data example:
 
 | OWASP Category | Mitigation in This Project |
 |---------------|---------------------------|
-| A01 Broken Access Control | Route guards (UX), returnUrl validation, role checks — server enforcement required |
+| A01 Broken Access Control | Route guards (UX) — AuthGuard, roleGuard, MerchantGuard, AdminGuard, returnUrl validation, role checks — server enforcement required |
 | A02 Cryptographic Failures | PAN masked before state storage, CVV never persisted, demo token not used in prod |
 | A03 Injection | Angular auto-sanitization, no innerHTML, Renderer2 for DOM, no eval() |
 | A05 Security Misconfiguration | CSP recommended (server-side), environment-separated API URLs |
@@ -205,32 +211,75 @@ Route data example:
 ## Data Flow
 
 ```
+User → MerchantSelectComponent → Select merchant
+                                       ↓
+                              MerchantService.setActiveMerchant(slug)
+                                       ↓
+                              Router: /m/:merchantSlug/login
+                                       ↓
 User → LoginComponent → AuthService.login()
                               ↓
                        BehaviorSubject<User|null>
+                       (role: customer | merchant | admin)
                               ↓
-                ┌─────────────┴──────────────┐
-                ↓                            ↓
-        NavigationComponent            AuthGuard / roleGuard
-        (isLoggedIn$ | async)          (isLoggedIn() sync check)
-                                             ↓
-                                       Router activates route
-                                             ↓
-                    ┌────────────────────────┼────────────────────┐
-                    ↓                        ↓                    ↓
-            ShopComponent           OrderHistoryComponent   InvoiceComponent
-            (step-based flow)       (lazy-loaded, @defer)   (resolver data)
-                    ↓
-    ┌───────────────┼─────────────────┐
-    ↓               ↓                 ↓
-  CartStep     CheckoutStep      PaymentStep
-    ↓               ↓                 ↓
-CartService   PaymentStateService   PaymentStateService
-(items$)      (shippingAddress$)    (paymentData$ via exhaustMap)
+          ┌─────────────┴──────────────────┐
+          ↓                              ↓
+   NavigationComponent            Guards (AuthGuard,
+   (isLoggedIn$ | async,           roleGuard, MerchantGuard)
+    role-aware links)                    ↓
+                              Router activates route based on role
                                          ↓
-                                   ProcessingStep → ConfirmationStep
-                                   (NgZone.runOutsideAngular)  (order save)
+          ┌────────────────────┬───────────────────┬─────────────────┐
+          ↓ (customer)             ↓ (merchant owner)    ↓ (admin)
+   /m/:slug/shop             /m/:slug/manage        /admin/dashboard
+   ShopComponent             MerchantPortalModule   AdminModule
+   (step-based flow)         (lazy-loaded)          (lazy-loaded)
+          ↓                        ↓                      ↓
+  ┌───────┴─────────┐    ┌──────┴────────┐     Merchant CRUD
+  ↓       ↓         ↓    ↓      ↓        ↓     Owner Assignment
+ Cart  Checkout  Payment  Dash  Products  Orders
+  ↓       ↓         ↓                Settings
+CartSvc  PaySvc   PaySvc
+(items$)(addr$)  (data$)
+                    ↓
+            Processing → Confirmation
+            (NgZone)     (order save)
 ```
+
+### Multi-Merchant Route Flow
+
+```
+/                              → MerchantSelectComponent (pick a merchant)
+│                                 ┌──────────────┬─────────────┐
+│                                 ↓              ↓             ↓
+├─ /m/nutrivita/...           /m/fitfuel/...  /m/herbalzen/...
+│     ├─ login          (merchantResolver validates slug first)
+│     ├─ shop           [AuthGuard]
+│     ├─ reviews        [AuthGuard, roleGuard]
+│     ├─ orders         [AuthGuard] (lazy: OrderHistoryModule)
+│     ├─ invoice/:id    [AuthGuard] (orderResolver)
+│     └─ manage/...     [MerchantGuard] (lazy: MerchantPortalModule)
+│          ├─ ∅            → MerchantDashboardComponent
+│          ├─ products      → MerchantProductsComponent
+│          ├─ orders        → MerchantOrdersComponent
+│          └─ settings      → MerchantSettingsComponent
+│
+└─ /admin/...                [AdminGuard] (lazy: AdminModule)
+      ├─ login              → AdminLoginComponent
+      ├─ dashboard          → AdminDashboardComponent
+      └─ merchants/:slug    → AdminMerchantDetailComponent
+```
+
+### Role-Based Access Matrix
+
+| Route | Customer | Merchant Owner | Admin |
+|-------|----------|---------------|-------|
+| `/m/:slug/login` | ✅ | ✅ | ✅ |
+| `/m/:slug/shop` | ✅ | ✅ | ✅ |
+| `/m/:slug/reviews` | ✅ | ✅ | ✅ |
+| `/m/:slug/orders` | ✅ | ✅ | ✅ |
+| `/m/:slug/manage` | ❌ → shop | ✅ (own only) | ✅ (any) |
+| `/admin/dashboard` | ❌ | ❌ | ✅ |
 
 ---
 
