@@ -32,6 +32,12 @@
     <a [routerLink]="['/m', merchant.slug, 'shop']" routerLinkActive="active">🛒 Shop</a>
     <a [routerLink]="['/m', merchant.slug, 'reviews']" routerLinkActive="active">📝 Reviews</a>
     <a [routerLink]="['/m', merchant.slug, 'orders']" routerLinkActive="active">📋 Orders</a>
+    <a *ngIf="(authService.currentUser$ | async)?.role === 'merchant'"
+       [routerLink]="['/m', (authService.currentUser$ | async)?.merchantSlug, 'manage']"
+       routerLinkActive="active" class="manage-link">🏪 Manage</a>
+    <a *ngIf="(authService.currentUser$ | async)?.role === 'admin'"
+       [routerLink]="['/admin', 'dashboard']"
+       routerLinkActive="active" class="manage-link">🔧 Admin</a>
   </div>
 
   <div class="nav-right">

@@ -83,6 +83,7 @@ import { InvoiceComponent } from './invoice/invoice.component';
 import { MerchantSelectComponent } from './merchant-select/merchant-select.component';
 import { AuthGuard } from './guards/auth.guard';
 import { roleGuard } from './guards/role.guard';
+import { MerchantGuard } from './guards/merchant.guard';
 import { orderResolver } from './core/order.resolver';
 import { merchantResolver } from './core/merchant.resolver';
 
@@ -157,6 +158,15 @@ const routes: Routes = [
         canActivate: [AuthGuard],
         data: { animation: 'invoice' },
         resolve: { order: orderResolver },
+      },
+
+      // Merchant owner portal (lazy-loaded, protected by MerchantGuard)
+      {
+        path: 'manage',
+        loadChildren: () => import('./merchant-portal/merchant-portal.module')
+          .then(m => m.MerchantPortalModule),
+        canActivate: [MerchantGuard],
+        data: { animation: 'manage' },
       },
 
       // Default within merchant → login

@@ -37,6 +37,9 @@ import { Merchant } from '../models/merchant.model';
             </button>
           </div>
           <input [(ngModel)]="newMerchant.description" placeholder="Description" class="input input-full">
+          <div class="form-row">
+            <input [(ngModel)]="newMerchant.ownerUsername" placeholder="Owner Username (login as merchant)" class="input">
+          </div>
         </div>
 
         <!-- Merchant List -->
@@ -58,6 +61,7 @@ import { Merchant } from '../models/merchant.model';
             </div>
             <div class="merchant-meta">
               <span>{{ merchant.products.length }} products</span>
+              <span class="owner-tag">🏪 {{ merchant.ownerUsername }}</span>
             </div>
             <div class="merchant-actions">
               <button class="btn-sm" (click)="toggleActive(merchant.id)">
@@ -120,7 +124,8 @@ import { Merchant } from '../models/merchant.model';
     }
     .badge-active { background: #d4edda; color: #155724; }
     .badge-inactive { background: #f8d7da; color: #721c24; }
-    .merchant-meta { color: #888; font-size: 0.85rem; }
+    .merchant-meta { color: #888; font-size: 0.85rem; display: flex; flex-direction: column; gap: 2px; }
+    .owner-tag { font-size: 0.75rem; }
     .merchant-actions { display: flex; gap: 8px; }
     .btn-sm {
       background: none; border: 1px solid #ccc; padding: 6px 12px;
@@ -133,7 +138,7 @@ import { Merchant } from '../models/merchant.model';
 export class AdminDashboardComponent {
   merchants$: Observable<Merchant[]>;
   showAddForm = false;
-  newMerchant = { name: '', slug: '', description: '', logo: '🏪', primaryColor: '#3498db' };
+  newMerchant = { name: '', slug: '', description: '', logo: '🏪', primaryColor: '#3498db', ownerUsername: '' };
 
   constructor(
     private merchantService: MerchantService,
@@ -162,11 +167,12 @@ export class AdminDashboardComponent {
       logo: this.newMerchant.logo,
       primaryColor: this.newMerchant.primaryColor,
       active: true,
+      ownerUsername: this.newMerchant.ownerUsername.toLowerCase() || this.newMerchant.slug.toLowerCase(),
       products: [],
     };
 
     this.merchantService.addMerchant(merchant);
-    this.newMerchant = { name: '', slug: '', description: '', logo: '🏪', primaryColor: '#3498db' };
+    this.newMerchant = { name: '', slug: '', description: '', logo: '🏪', primaryColor: '#3498db', ownerUsername: '' };
     this.showAddForm = false;
   }
 

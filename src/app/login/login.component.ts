@@ -136,9 +136,16 @@ export class LoginComponent {
     // Read the active merchant set by merchantResolver
     this.merchant = this.merchantService.getActiveMerchant();
 
-    // If already logged in, skip login page → redirect to merchant's shop
+    // If already logged in, skip login page → redirect based on role
     if (this.authService.isLoggedIn() && this.merchant) {
-      this.router.navigate(['/m', this.merchant.slug, 'shop']);
+      const user = this.authService.getUser();
+      if (user?.role === 'merchant' && user.merchantSlug === this.merchant.slug) {
+        this.router.navigate(['/m', this.merchant.slug, 'manage']);
+      } else if (user?.role === 'admin') {
+        this.router.navigate(['/admin', 'dashboard']);
+      } else {
+        this.router.navigate(['/m', this.merchant.slug, 'shop']);
+      }
     }
 
     /**
@@ -188,7 +195,18 @@ export class LoginComponent {
     if (success) {
       // Q142 (queryParams): Read returnUrl set by AuthGuard's redirect.
       const slug = this.merchant?.slug ?? '';
-      const defaultUrl = slug ? `/m/${slug}/shop` : '/';
+      const user = this.authService.getUser();
+
+      // Role-aware default redirect:
+      //   merchant owner → /m/:slug/manage (their own portal)
+      //   admin → /admin/dashboard
+      //   customer → /m/:slug/shop
+      let defaultUrl = slug ? `/m/${slug}/shop` : '/';
+      if (user?.role === 'merchant' && user.merchantSlug) {
+        defaultUrl = `/m/${user.merchantSlug}/manage`;
+      } else if (user?.role === 'admin') {
+        defaultUrl = '/admin/dashboard';
+      }
       const returnUrl = this.route.snapshot.queryParams['returnUrl'] || defaultUrl;
 
       // SECURITY (Open Redirect Prevention — OWASP A01):

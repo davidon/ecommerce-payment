@@ -31,6 +31,7 @@ export interface Merchant {
   logo: string;             // Emoji or URL for logo
   primaryColor: string;     // CSS colour for branding
   active: boolean;          // Admin can deactivate a merchant
+  ownerUsername: string;     // Username of the merchant owner (role: 'merchant')
   products: Product[];      // Merchant-specific product catalogue
 }
 
@@ -52,6 +53,7 @@ export const SAMPLE_MERCHANTS: Merchant[] = [
     logo: '💊',
     primaryColor: '#2ecc71',
     active: true,
+    ownerUsername: 'nutrivita',
     products: [
       {
         id: 1, name: 'Vitamin D3 5000 IU',
@@ -93,6 +95,7 @@ export const SAMPLE_MERCHANTS: Merchant[] = [
     logo: '🏋️',
     primaryColor: '#e74c3c',
     active: true,
+    ownerUsername: 'fitfuel',
     products: [
       {
         id: 101, name: 'Whey Protein Isolate 2lb',
@@ -134,6 +137,7 @@ export const SAMPLE_MERCHANTS: Merchant[] = [
     logo: '🌿',
     primaryColor: '#27ae60',
     active: true,
+    ownerUsername: 'herbalzen',
     products: [
       {
         id: 201, name: 'Ashwagandha KSM-66 600mg',

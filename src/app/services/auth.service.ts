@@ -112,14 +112,19 @@ import { map } from 'rxjs/operators';
 /**
  * User model — represents an authenticated user.
  * In production, this would match the JWT payload or API response shape.
- * The 'role' field enables role-based access control in AuthGuard (Q125).
+ *
+ * 3 user roles:
+ *   customer — browses and buys products from a merchant's shop
+ *   merchant — owns a merchant, manages their own portal (products, orders)
+ *   admin    — platform admin, manages all merchants
  */
 export interface User {
   id: number;
   username: string;
   email: string;
   fullName: string;
-  role: 'customer' | 'admin';   // Used by AuthGuard for role-based route protection
+  role: 'customer' | 'merchant' | 'admin';
+  merchantSlug: string | null;   // For merchant role: the slug of the merchant they own
   avatar: string;
 }
 
@@ -185,18 +190,37 @@ export class AuthService {
   login(username: string, password: string): boolean {
     if (!username || !password) return false;
 
+    const lowerName = username.toLowerCase();
+
+    // Determine role based on username (demo mode):
+    //   'admin'       → platform admin (manages all merchants)
+    //   'nutrivita', 'fitfuel', 'herbalzen' → merchant owners (manage their own shop)
+    //   anything else → shopping customer
+    const merchantOwnerSlugs: Record<string, string> = {
+      nutrivita: 'nutrivita',
+      fitfuel: 'fitfuel',
+      herbalzen: 'herbalzen',
+    };
+
+    let role: 'customer' | 'merchant' | 'admin' = 'customer';
+    let merchantSlug: string | null = null;
+
+    if (lowerName === 'admin') {
+      role = 'admin';
+    } else if (merchantOwnerSlugs[lowerName]) {
+      role = 'merchant';
+      merchantSlug = merchantOwnerSlugs[lowerName];
+    }
+
     const user: User = {
       id: 1,
-      username: username.toLowerCase(),
-      email: `${username.toLowerCase()}@example.com`,
+      username: lowerName,
+      email: `${lowerName}@example.com`,
       fullName: username.charAt(0).toUpperCase() + username.slice(1) + ' Demo',
-      // Role-based access: 'admin' username gets admin role, everyone else is 'customer'
-      // AuthGuard reads this role from route.data['role'] to decide access (Q125)
-      role: username.toLowerCase() === 'admin' ? 'admin' : 'customer',
-      avatar: '👤',
+      role,
+      merchantSlug,
+      avatar: role === 'admin' ? '🔧' : role === 'merchant' ? '🏪' : '👤',
     };
-    // .next() emits the new user to ALL current subscribers of currentUser$ / isLoggedIn$
-    // NavigationComponent, AuthGuard, and any other subscriber immediately react
     this.currentUserSubject.next(user);
     return true;
   }
