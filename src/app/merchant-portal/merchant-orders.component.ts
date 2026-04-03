@@ -1,3 +1,4 @@
+// Merchant Portal — Orders Component
 import { Component } from '@angular/core';
 import { MerchantService } from '../services/merchant.service';
 import { Merchant } from '../models/merchant.model';
@@ -81,7 +82,7 @@ interface MockOrder {
   standalone: false,
 })
 export class MerchantOrdersComponent {
-  merchant: Merchant | null = null;
+  merchant!: Merchant;
   orders: MockOrder[] = [];
 
   get pendingCount(): number { return this.orders.filter(o => o.status === 'pending').length; }
@@ -89,14 +90,12 @@ export class MerchantOrdersComponent {
   get deliveredCount(): number { return this.orders.filter(o => o.status === 'delivered').length; }
 
   constructor(private merchantService: MerchantService) {
-    this.merchant = this.merchantService.getActiveMerchant();
-    if (this.merchant) {
-      this.orders = this.generateMockOrders(this.merchant.slug);
-    }
+    this.merchant = this.merchantService.getActiveMerchant()!;
+    this.orders = this.generateMockOrders(this.merchant.slug);
   }
 
-  updateStatus(order: MockOrder, newStatus: 'pending' | 'shipped' | 'delivered'): void {
-    order.status = newStatus;
+  updateStatus(order: MockOrder, newStatus: string): void {
+    order.status = newStatus as MockOrder['status'];
   }
 
   private generateMockOrders(slug: string): MockOrder[] {

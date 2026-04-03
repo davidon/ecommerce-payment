@@ -1,3 +1,4 @@
+// Admin Portal — Merchant Detail Component
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';

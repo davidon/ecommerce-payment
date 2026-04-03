@@ -1,3 +1,4 @@
+// Merchant Portal — Dashboard Component
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { MerchantService } from '../services/merchant.service';
@@ -106,10 +107,10 @@ import { Merchant } from '../models/merchant.model';
   standalone: false,
 })
 export class MerchantDashboardComponent {
-  merchant: Merchant | null = null;
+  merchant!: Merchant;
 
   get inStockCount(): number {
-    return this.merchant?.products.filter(p => p.inStock).length ?? 0;
+    return this.merchant.products.filter(p => p.inStock).length;
   }
 
   constructor(
@@ -117,11 +118,11 @@ export class MerchantDashboardComponent {
     public authService: AuthService,
     private router: Router,
   ) {
-    this.merchant = this.merchantService.getActiveMerchant();
+    this.merchant = this.merchantService.getActiveMerchant()!;
   }
 
   logout(): void {
-    const slug = this.merchant?.slug ?? '';
+    const slug = this.merchant.slug;
     this.authService.logout();
     this.router.navigate(['/m', slug, 'login']);
   }

@@ -1,3 +1,4 @@
+// Merchant Portal — Settings Component
 import { Component } from '@angular/core';
 import { MerchantService } from '../services/merchant.service';
 import { Merchant } from '../models/merchant.model';
@@ -80,11 +81,11 @@ import { Merchant } from '../models/merchant.model';
   standalone: false,
 })
 export class MerchantSettingsComponent {
-  merchant: Merchant | null = null;
+  merchant!: Merchant;
   saved = false;
 
   constructor(private merchantService: MerchantService) {
-    this.merchant = this.merchantService.getActiveMerchant();
+    this.merchant = this.merchantService.getActiveMerchant()!;
   }
 
   save(): void {

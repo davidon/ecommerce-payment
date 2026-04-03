@@ -18,6 +18,7 @@ import { MerchantProductsComponent } from './merchant-products.component';
 import { MerchantOrdersComponent } from './merchant-orders.component';
 import { MerchantSettingsComponent } from './merchant-settings.component';
 
+
 const portalRoutes: Routes = [
   { path: '', component: MerchantDashboardComponent },
   { path: 'products', component: MerchantProductsComponent },

@@ -1,3 +1,4 @@
+// Merchant Portal — Products Component
 import { Component } from '@angular/core';
 import { MerchantService } from '../services/merchant.service';
 import { Merchant } from '../models/merchant.model';
@@ -94,7 +95,7 @@ import { Product } from '../models/product.model';
   standalone: false,
 })
 export class MerchantProductsComponent {
-  merchant: Merchant | null = null;
+  merchant!: Merchant;
   editingProduct: Product | null = null;
   editingIndex = -1;
 
@@ -103,11 +104,11 @@ export class MerchantProductsComponent {
   };
 
   constructor(private merchantService: MerchantService) {
-    this.merchant = this.merchantService.getActiveMerchant();
+    this.merchant = this.merchantService.getActiveMerchant()!;
   }
 
   saveProduct(): void {
-    if (!this.merchant || !this.form.name) return;
+    if (!this.form.name) return;
     if (this.editingProduct && this.editingIndex >= 0) {
       const p = this.merchant.products[this.editingIndex];
       p.name = this.form.name!;
@@ -132,7 +133,6 @@ export class MerchantProductsComponent {
   }
 
   startEdit(index: number): void {
-    if (!this.merchant) return;
     const p = this.merchant.products[index];
     this.editingProduct = p;
     this.editingIndex = index;
@@ -146,12 +146,10 @@ export class MerchantProductsComponent {
   }
 
   toggleStock(index: number): void {
-    if (!this.merchant) return;
     this.merchant.products[index].inStock = !this.merchant.products[index].inStock;
   }
 
   removeProduct(index: number): void {
-    if (!this.merchant) return;
     this.merchant.products.splice(index, 1);
   }
 
