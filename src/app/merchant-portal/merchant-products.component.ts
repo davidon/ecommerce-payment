@@ -38,7 +38,7 @@ import { Product } from '../models/product.model';
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let p of merchant.products; let i = index">
+          <tr *ngFor="let p of pagedProducts; let i = index">
             <td>{{ p.name }}</td>
             <td>{{ p.category }}</td>
             <td>{{ p.price | currency }}</td>
@@ -48,13 +48,33 @@ import { Product } from '../models/product.model';
               </span>
             </td>
             <td class="action-cell">
-              <button class="btn-sm" (click)="toggleStock(i)">{{ p.inStock ? '🚫' : '✅' }}</button>
-              <button class="btn-sm" (click)="startEdit(i)">✏️</button>
-              <button class="btn-sm btn-danger" (click)="removeProduct(i)">🗑️</button>
+              <button class="btn-sm" (click)="toggleStock(pageOffset + i)">{{ p.inStock ? '🚫' : '✅' }}</button>
+              <button class="btn-sm" (click)="startEdit(pageOffset + i)">✏️</button>
+              <button class="btn-sm btn-danger" (click)="removeProduct(pageOffset + i)">🗑️</button>
             </td>
           </tr>
         </tbody>
       </table>
+
+      <div class="pagination" *ngIf="merchant.products.length > 0">
+        <div class="page-size">
+          <label>Rows per page:</label>
+          <select [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()">
+            <option *ngFor="let opt of pageSizeOptions" [ngValue]="opt">{{ opt }}</option>
+          </select>
+        </div>
+        <span class="page-info">
+          {{ pageOffset + 1 }}–{{ pageOffset + pagedProducts.length }} of {{ merchant.products.length }}
+        </span>
+        <div class="page-buttons">
+          <button class="pg-btn" (click)="goToPage(1)" [disabled]="currentPage === 1">«</button>
+          <button class="pg-btn" (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1">‹</button>
+          <span class="page-num">{{ currentPage }} / {{ totalPages }}</span>
+          <button class="pg-btn" (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages">›</button>
+          <button class="pg-btn" (click)="goToPage(totalPages)" [disabled]="currentPage === totalPages">»</button>
+        </div>
+      </div>
+
       <p *ngIf="merchant.products.length === 0" class="empty">No products yet. Add your first product above!</p>
     </div>
   `,
@@ -90,6 +110,23 @@ import { Product } from '../models/product.model';
       cursor: pointer; font-size: 0.85rem;
     }
     .btn-danger { background: #fce4ec; }
+    .pagination {
+      display: flex; align-items: center; justify-content: flex-end;
+      gap: 16px; padding: 12px 0; font-size: 0.85rem; color: #555;
+    }
+    .page-size { display: flex; align-items: center; gap: 6px; }
+    .page-size select {
+      padding: 4px 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 0.85rem;
+    }
+    .page-info { white-space: nowrap; }
+    .page-buttons { display: flex; align-items: center; gap: 4px; }
+    .pg-btn {
+      background: #f0f0f0; border: 1px solid #ddd; border-radius: 4px;
+      padding: 4px 10px; cursor: pointer; font-size: 0.9rem; line-height: 1;
+    }
+    .pg-btn:hover:not(:disabled) { background: #e0e0e0; }
+    .pg-btn:disabled { opacity: 0.4; cursor: default; }
+    .page-num { font-size: 0.85rem; min-width: 50px; text-align: center; }
     .empty { color: #888; font-style: italic; }
   `],
   standalone: false,
@@ -99,9 +136,26 @@ export class MerchantProductsComponent {
   editingProduct: Product | null = null;
   editingIndex = -1;
 
+  // Pagination
+  currentPage = 1;
+  pageSize = 5;
+  pageSizeOptions = [5, 10, 25];
+
   form: Partial<Product> & { inStock: boolean } = {
     name: '', price: 0, category: '', description: '', image: '📦', inStock: true,
   };
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.merchant.products.length / this.pageSize));
+  }
+
+  get pageOffset(): number {
+    return (this.currentPage - 1) * this.pageSize;
+  }
+
+  get pagedProducts(): Product[] {
+    return this.merchant.products.slice(this.pageOffset, this.pageOffset + this.pageSize);
+  }
 
   constructor(private merchantService: MerchantService) {
     this.merchant = this.merchantService.getActiveMerchant()!;
@@ -151,6 +205,19 @@ export class MerchantProductsComponent {
 
   removeProduct(index: number): void {
     this.merchant.products.splice(index, 1);
+    if (this.currentPage > this.totalPages) {
+      this.currentPage = this.totalPages;
+    }
+  }
+
+  goToPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages) {
+      this.currentPage = page;
+    }
+  }
+
+  onPageSizeChange(): void {
+    this.currentPage = 1;
   }
 
   private resetForm(): void {
