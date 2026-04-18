@@ -1,0 +1,16 @@
+{
+  "name": "Block Dangerous Commands",
+  "description": "Prevent destructive operations in the Angular project",
+  "version": "1.0.0",
+  "hooks": [
+    {
+      "event": "PreToolUse",
+      "tools": ["run_in_terminal"],
+      "steps": [
+        {
+          "command": "echo '${command}' | grep -qE 'rm\\s+-rf|DROP\\s+TABLE|git\\s+push\\s+--force|git\\s+reset\\s+--hard' && echo 'BLOCKED: Destructive command detected' && exit 1 || exit 0"
+        }
+      ]
+    }
+  ]
+}

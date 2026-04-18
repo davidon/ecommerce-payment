@@ -1,0 +1,17 @@
+{
+  "name": "TypeScript Lint on Edit",
+  "description": "Run TypeScript compiler check on edited .ts files",
+  "version": "1.0.0",
+  "hooks": [
+    {
+      "event": "PostToolUse",
+      "tools": ["replace_string_in_file", "create_file"],
+      "steps": [
+        {
+          "command": "npx tsc --noEmit --pretty ${file}",
+          "when": "fileExtension == '.ts'"
+        }
+      ]
+    }
+  ]
+}
