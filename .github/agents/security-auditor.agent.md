@@ -2,11 +2,14 @@
 name: security-auditor
 description: 'Audits Angular code for security vulnerabilities and OWASP compliance'
 tools:
-  - read_file
-  - grep_search
-  - file_search
-  - semantic_search
-  - list_dir
+  - 'search/codebase'
+  - 'read/readFile'
+  - 'search/fileSearch'
+  - 'search/listDirectory'
+  - 'search/textSearch'
+  - 'search/usages'
+  - 'read/problems'
+  - 'web/fetch'
 ---
 # Security Auditor — Angular Credit Card Payment App
 

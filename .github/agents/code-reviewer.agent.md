@@ -2,11 +2,14 @@
 name: code-reviewer
 description: 'Reviews Angular code for quality, patterns, and best practices'
 tools:
-  - read_file
-  - grep_search
-  - file_search
-  - semantic_search
-  - list_dir
+  - 'search/codebase'
+  - 'read/readFile'
+  - 'search/fileSearch'
+  - 'search/listDirectory'
+  - 'search/textSearch'
+  - 'search/usages'
+  - 'read/problems'
+  - 'web/fetch'
 ---
 # Code Reviewer — Angular Credit Card Payment App
 
