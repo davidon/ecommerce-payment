@@ -27,31 +27,33 @@
     <ng-content select="[card-badge]"></ng-content>
   </div>
 
-  <!-- ── Product image ────────────────────────────────────────────────── -->
-  <div class="card-image">
-    <img class="product-image" [src]="product.image" [alt]="product.name" loading="lazy">
-
-    <!-- Q10 (ng-template else): out-of-stock overlay when inStock is false -->
-    <div *ngIf="product.inStock; else outOfStockBadge" class="in-stock-indicator">
-      ✓ In Stock
+  <!-- ── Top row: image left, key info right ──────────────────────────── -->
+  <div class="card-top">
+    <div class="card-image">
+      <img class="product-image" [src]="product.image" [alt]="product.name" loading="lazy">
     </div>
-    <ng-template #outOfStockBadge>
-      <div class="out-of-stock-overlay">Out of Stock</div>
-    </ng-template>
+
+    <div class="card-info">
+      <h3 class="product-name">{{ product.name }}</h3>
+      <p class="product-category">{{ product.category }}</p>
+
+      <div class="product-price">
+        {{ product.price | currencyFormat }}
+      </div>
+
+      <!-- Q10 (ng-template else): out-of-stock overlay when inStock is false -->
+      <div *ngIf="product.inStock; else outOfStockBadge" class="in-stock-indicator">
+        ✓ In Stock
+      </div>
+      <ng-template #outOfStockBadge>
+        <div class="out-of-stock-overlay">Out of Stock</div>
+      </ng-template>
+    </div>
   </div>
 
-  <!-- ── Product details ──────────────────────────────────────────────── -->
+  <!-- ── Description beneath the image row ────────────────────────────── -->
   <div class="card-body">
-    <h3 class="product-name">{{ product.name }}</h3>
-    <p class="product-category">{{ product.category }}</p>
-
-    <!-- shortDescription uses the getter from the component (Q7 setter pattern) -->
     <p class="product-description">{{ shortDescription }}</p>
-
-    <div class="product-price">
-      <!-- Q17 (currencyFormat pipe) — provided by SharedModule -->
-      {{ product.price | currencyFormat }}
-    </div>
   </div>
 
   <!-- ── Default slot: catch-all for extra projected content ──────────── -->
