@@ -63,11 +63,11 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
-import { Component, OnInit, OnDestroy, ViewContainerRef } from '@angular/core';
+import { Component, OnInit, DestroyRef, ViewContainerRef, inject } from '@angular/core';
 import { Router, RouterOutlet, NavigationStart, NavigationEnd, NavigationCancel, NavigationError, ActivatedRoute } from '@angular/router';
 import { Title, Meta } from '@angular/platform-browser';
-import { Subject } from 'rxjs';
-import { takeUntil, filter, map, mergeMap } from 'rxjs/operators';
+import { filter, map, mergeMap } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { routeAnimations } from './core/route-animations';
 import { AppBootstrapService } from './core/app-bootstrap.service';
 import { LoadingService } from './services/loading.service';
@@ -90,7 +90,7 @@ import { ToastService } from './services/toast.service';
   // Without this line, [@routeAnimation] in the template would have no effect.
   animations: [routeAnimations],
 })
-export class AppComponent implements OnInit, OnDestroy {
+export class AppComponent implements OnInit {
   title = 'NutriVita — Cheapest Vitamins & Supplements';
   readonly bootstrapConfig$ = this.bootstrapService.config$;
 
@@ -109,7 +109,7 @@ export class AppComponent implements OnInit, OnDestroy {
    */
   isNavigating = false;
 
-  private destroy$ = new Subject<void>();
+  private destroyRef = inject(DestroyRef);
 
   /**
    * Q8 (dynamic component — register ViewContainerRef for ToastService):
@@ -150,7 +150,7 @@ export class AppComponent implements OnInit, OnDestroy {
         e instanceof NavigationCancel ||
         e instanceof NavigationError
       ),
-      takeUntil(this.destroy$),
+      takeUntilDestroyed(this.destroyRef),
     ).subscribe((event) => {
       this.isNavigating = event instanceof NavigationStart;
     });
@@ -179,7 +179,7 @@ export class AppComponent implements OnInit, OnDestroy {
         return route;
       }),
       mergeMap(route => route.data),
-      takeUntil(this.destroy$),
+      takeUntilDestroyed(this.destroyRef),
     ).subscribe(data => {
       const seo = data['seo'];
       if (seo?.title) {
@@ -189,11 +189,6 @@ export class AppComponent implements OnInit, OnDestroy {
         this.metaService.updateTag({ name: 'description', content: seo.description });
       }
     });
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
   }
 
   /**
