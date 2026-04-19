@@ -137,14 +137,14 @@ export class LoginComponent {
     this.merchant = this.merchantService.getActiveMerchant();
 
     // If already logged in, skip login page → redirect based on role
-    if (this.authService.isLoggedIn() && this.merchant) {
+    if (this.authService.isLoggedIn()) {
       const user = this.authService.getUser();
-      if (user?.role === 'merchant' && user.merchantSlug === this.merchant.slug) {
-        this.router.navigate(['/m', this.merchant.slug, 'manage']);
+      if (user?.role === 'merchant' && user.merchantSlug) {
+        this.router.navigate(['/m', user.merchantSlug, 'manage']);
       } else if (user?.role === 'admin') {
         this.router.navigate(['/admin', 'dashboard']);
       } else {
-        this.router.navigate(['/m', this.merchant.slug, 'shop']);
+        this.router.navigate(['/']);
       }
     }
 
@@ -200,8 +200,8 @@ export class LoginComponent {
       // Role-aware default redirect:
       //   merchant owner → /m/:slug/manage (their own portal)
       //   admin → /admin/dashboard
-      //   customer → /m/:slug/shop
-      let defaultUrl = slug ? `/m/${slug}/shop` : '/';
+      //   customer → / (home shop)
+      let defaultUrl = '/';
       if (user?.role === 'merchant' && user.merchantSlug) {
         defaultUrl = `/m/${user.merchantSlug}/manage`;
       } else if (user?.role === 'admin') {

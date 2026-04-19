@@ -138,7 +138,7 @@
               /invoice/ORD-M1ABCD → InvoiceComponent reads :orderId param.
             Square bracket [] means it's a BINDING (dynamic), not a static string.
           -->
-          <a class="invoice-link" [routerLink]="['/m', merchantSlug, 'invoice', order.id]">
+          <a class="invoice-link" [routerLink]="['/invoice', order.id]">
             🧾 View Invoice
           </a>
         </div>
@@ -155,7 +155,7 @@
         <h3>No orders yet</h3>
         <p>Complete a purchase to see your order history here.</p>
         <!-- routerLink — merchant-scoped route to shop -->
-        <a [routerLink]="['/m', merchantSlug, 'shop']" class="shop-link">🛒 Start Shopping</a>
+        <a routerLink="/" class="shop-link">🛒 Start Shopping</a>
       </div>
     </ng-template>
   </ng-container>

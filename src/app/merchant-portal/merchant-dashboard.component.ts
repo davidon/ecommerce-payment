@@ -26,7 +26,7 @@ import { Merchant } from '../models/merchant.model';
         <a [routerLink]="['/m', merchant.slug, 'manage', 'orders']" routerLinkActive="active">📋 Orders</a>
         <a [routerLink]="['/m', merchant.slug, 'manage', 'settings']" routerLinkActive="active">⚙️ Settings</a>
         <span class="nav-separator">|</span>
-        <a [routerLink]="['/m', merchant.slug, 'shop']" class="visit-shop">🛒 Visit Shop</a>
+        <a routerLink="/" class="visit-shop">🛒 Visit Shop</a>
       </nav>
 
       <div class="dashboard-grid">
@@ -122,8 +122,7 @@ export class MerchantDashboardComponent {
   }
 
   logout(): void {
-    const slug = this.merchant.slug;
     this.authService.logout();
-    this.router.navigate(['/m', slug, 'login']);
+    this.router.navigate(['/']);
   }
 }

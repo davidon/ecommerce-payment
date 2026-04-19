@@ -168,7 +168,7 @@
         In-stock only
       </button>
 
-      <label class="mounted-toggle">
+      <label class="mounted-toggle" *ngIf="isDevMode">
         <input type="checkbox" [(ngModel)]="keepOutOfStockMounted" />
         Keep unavailable cards mounted ([hidden])
       </label>

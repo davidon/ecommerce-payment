@@ -55,6 +55,7 @@
  */
 
 import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { CartService } from '../../../services/cart.service';
@@ -64,57 +65,55 @@ import { MerchantService } from '../../../services/merchant.service';
   selector: 'app-navigation',
   templateUrl: './navigation.component.html',
   styleUrls: ['./navigation.component.scss'],
-
-  // Q100: standalone: false → This component belongs to an NgModule (SharedModule).
-  // It cannot be imported directly — you must import SharedModule instead.
   standalone: false,
-
-  // Q137: OnPush → Angular skips change detection unless an @Input changes,
-  // an event fires from THIS template, or an `| async` Observable emits.
-  // This navigation bar only reacts to Observable emissions from authService
-  // and cartService, plus the logout button click — all valid OnPush triggers.
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NavigationComponent {
-  /**
-   * Constructor DI — Angular injects singleton service instances.
-   *
-   * `public` authService / cartService → Accessible in the template.
-   *   The template uses `authService.isLoggedIn$ | async` and
-   *   `cartService.itemCount$ | async` to render conditionally.
-   *
-   * `private` router → Only used in this class (logout method), not in template.
-   *   Making it private restricts template access — good practice for encapsulation.
-   */
-  constructor(
-    public authService: AuthService,   // Q128: providedIn:'root' → singleton across app
-    public cartService: CartService,   // Q128: providedIn:'root' → same cart everywhere
-    public merchantService: MerchantService, // Active merchant for route building
-    private router: Router,            // Angular's Router service for navigation
-  ) {}
+  /** Inline login form for the navbar */
+  loginForm: FormGroup;
 
-  /**
-   * logout() — Sign out the user and redirect to login page.
-   *
-   * Two things happen:
-   *   1. authService.logout() → Clears user from BehaviorSubject (Q115)
-   *      → isLoggedIn$ emits false → nav bar hides (OnPush trigger 3)
-   *   2. router.navigate(['/login']) → Programmatic navigation (Q142)
-   *      → Unlike routerLink (declarative in template), router.navigate()
-   *        is the imperative way to navigate from TypeScript code.
-   *
-   * Q142: router.navigate() vs routerLink:
-   *   routerLink="/login"           → Declarative, used in template HTML
-   *   this.router.navigate(['/login']) → Imperative, used in TypeScript logic
-   *   Both produce the same client-side navigation result.
-   */
-  logout(): void {
-    const slug = this.merchantService.getActiveSlug();
-    this.authService.logout();
-    if (slug) {
-      this.router.navigate(['/m', slug, 'login']);
-    } else {
-      this.router.navigate(['/']);
+  /** Error message shown on failed login attempt */
+  loginError = '';
+
+  constructor(
+    public authService: AuthService,
+    public cartService: CartService,
+    public merchantService: MerchantService,
+    private router: Router,
+    private fb: FormBuilder,
+  ) {
+    this.loginForm = this.fb.group({
+      username: ['', [Validators.required, Validators.minLength(2)]],
+      password: ['', [Validators.required, Validators.minLength(8)]],
+    });
+  }
+
+  /** Handle inline login from the navbar */
+  onNavLogin(): void {
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      return;
     }
+    const { username, password } = this.loginForm.value;
+    const success = this.authService.login(username, password);
+    if (success) {
+      this.loginError = '';
+      this.loginForm.reset();
+      // Merchant owners → redirect to their portal
+      const user = this.authService.getUser();
+      if (user?.role === 'merchant' && user.merchantSlug) {
+        this.router.navigate(['/m', user.merchantSlug, 'manage']);
+      } else if (user?.role === 'admin') {
+        this.router.navigate(['/admin', 'dashboard']);
+      }
+      // Customers stay on current page (the shop)
+    } else {
+      this.loginError = 'Invalid credentials';
+    }
+  }
+
+  logout(): void {
+    this.authService.logout();
+    this.router.navigate(['/']);
   }
 }

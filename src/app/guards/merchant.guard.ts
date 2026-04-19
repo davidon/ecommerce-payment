@@ -26,9 +26,7 @@ export class MerchantGuard implements CanActivate {
     const user = this.authService.getUser();
 
     if (!user) {
-      const slug = route.paramMap.get('merchantSlug')
-        ?? route.parent?.paramMap.get('merchantSlug') ?? '';
-      return this.router.createUrlTree(['/m', slug, 'login']);
+      return this.router.createUrlTree(['/']);
     }
 
     // Admin can access any merchant portal
@@ -47,9 +45,7 @@ export class MerchantGuard implements CanActivate {
       return this.router.createUrlTree(['/m', user.merchantSlug!, 'manage']);
     }
 
-    // Customers cannot access merchant portal
-    const slug = route.paramMap.get('merchantSlug')
-      ?? route.parent?.paramMap.get('merchantSlug') ?? '';
-    return this.router.createUrlTree(['/m', slug, 'shop']);
+    // Customers cannot access merchant portal — redirect to home
+    return this.router.createUrlTree(['/']);
   }
 }

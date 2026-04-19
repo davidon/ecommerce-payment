@@ -93,6 +93,7 @@ import { CartService } from '../services/cart.service';
 import { PaymentStateService } from '../credit-card-payment/payment-state.service';
 import { Product, CartItem } from '../models/product.model';
 import { ToastService } from '../services/toast.service';
+import { environment } from '../../environments/environment';
 import { ProductCardComponent } from '../shared/components/product-card/product-card.component';
 import {
   CHECKOUT_NOTIFIER,
@@ -162,6 +163,9 @@ export class ShoppingCartComponent implements OnInit, AfterViewInit, OnDestroy {
    * In production this would come from an API (Q71) or CMS.
    */
   readonly flashSaleDeadline: Date = new Date(Date.now() + 2 * 60 * 60 * 1000);
+
+  /** Show dev-only UI controls (e.g. [hidden] toggle) only in non-production builds */
+  readonly isDevMode: boolean = !environment.production;
 
   /**
    * Constructor — DI only (Q82).

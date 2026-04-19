@@ -99,9 +99,10 @@ import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from '@angular/
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject, Observable, BehaviorSubject, combineLatest, forkJoin, of } from 'rxjs';
 import { takeUntil, map, switchMap, debounceTime, distinctUntilChanged } from 'rxjs/operators';
-import { Product, SAMPLE_PRODUCTS } from '../models/product.model';
+import { Product } from '../models/product.model';
 import { ReviewService, ProductReview } from '../services/review.service';
 import { AuthService } from '../services/auth.service';
+import { CartService } from '../services/cart.service';
 
 @Component({
   selector: 'app-product-reviews',
@@ -117,8 +118,8 @@ import { AuthService } from '../services/auth.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductReviewsComponent implements OnInit, OnDestroy {
-  /** All products from the sample catalog — displayed as tabs */
-  products: Product[] = SAMPLE_PRODUCTS;
+  /** All products from all merchants — displayed as tabs */
+  products: Product[] = [];
 
   /** Currently selected product — determines which reviews to show */
   selectedProduct: Product | null = null;
@@ -164,16 +165,15 @@ export class ProductReviewsComponent implements OnInit, OnDestroy {
 
   constructor(
     private fb: FormBuilder,
-    /**
-     * public: Exposed to the template so it can call reviewService.markHelpful()
-     * and authService.getUser() directly. Using `public` avoids creating
-     * wrapper methods in the component just to delegate to the service.
-     */
     public reviewService: ReviewService,
     public authService: AuthService,
+    private cartService: CartService,
   ) {}
 
   ngOnInit(): void {
+    // Load all products from all merchants
+    this.products = this.cartService.products;
+
     // Select the first product by default so reviews show immediately
     this.selectProduct(this.products[0]);
 

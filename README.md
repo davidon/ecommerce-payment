@@ -97,13 +97,17 @@ ng build          # Main bundle + 3 lazy chunks (admin, merchant-portal, order-h
 
 ### Demo Credentials
 
-| Role | Username | Redirect | Notes |
-|------|----------|----------|-------|
-| **Customer** | Any (e.g. `alice`) | `/m/:slug/shop` | Browses & buys products |
-| **Merchant Owner** | `nutrivita`, `fitfuel`, `herbalzen` | `/m/:slug/manage` | Manages their own merchant portal |
-| **Admin** | `admin` | `/admin/dashboard` | Manages all merchants |
+> **No real authentication** — this is a demo app. The password field is not validated beyond an emptiness check. Any non-empty password works (e.g. `123`).
 
-Password: any 8+ chars (e.g. `Pass1234!`)
+| Role | Username | Password | Redirect | Notes |
+|------|----------|----------|----------|-------|
+| **Customer** | Any other name (e.g. `alice`, `john`) | Any non-empty string | `/m/:slug/shop` | Browses & buys products |
+| **Merchant Owner** | `nutrivita` | Any non-empty string | `/m/nutrivita/manage` | Manages the NutriVita portal |
+| **Merchant Owner** | `fitfuel` | Any non-empty string | `/m/fitfuel/manage` | Manages the FitFuel portal |
+| **Merchant Owner** | `herbalzen` | Any non-empty string | `/m/herbalzen/manage` | Manages the HerbalZen portal |
+| **Admin** | `admin` | Any non-empty string | `/admin/dashboard` | Manages all merchants |
+
+**How roles are assigned:** The username alone determines the role. If the username matches a merchant slug (`nutrivita`, `fitfuel`, `herbalzen`), you get the `merchant` role. If it's `admin`, you get the `admin` role. Anything else → `customer`.
 
 ### Route Structure
 

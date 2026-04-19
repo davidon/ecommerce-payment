@@ -34,7 +34,6 @@ import { PaymentStateService, PaymentData } from '../payment-state.service';
 import { ShippingAddress } from '../../models/address.model';
 import { CartService } from '../../services/cart.service';
 import { OrderHistoryService, Order } from '../../services/order-history.service';
-import { MerchantService } from '../../services/merchant.service';
 
 @Component({
   selector: 'app-payment-confirmation',
@@ -56,7 +55,6 @@ export class PaymentConfirmationComponent implements OnInit, OnDestroy {
     private cartService: CartService,
     private orderHistory: OrderHistoryService,
     private router: Router,
-    private merchantService: MerchantService,
   ) {}
 
   ngOnInit(): void {
@@ -123,7 +121,6 @@ export class PaymentConfirmationComponent implements OnInit, OnDestroy {
   startNewOrder(): void {
     this.cartService.clearCart();
     this.paymentState.reset();
-    const slug = this.merchantService.getActiveSlug();
-    this.router.navigate(slug ? ['/m', slug, 'shop'] : ['/']);
+    this.router.navigate(['/']);
   }
 }

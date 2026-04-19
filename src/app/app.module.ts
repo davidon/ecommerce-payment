@@ -86,7 +86,7 @@
  * ===================================================================
  */
 
-import { NgModule, ErrorHandler, APP_INITIALIZER } from '@angular/core';
+import { NgModule, ErrorHandler, provideAppInitializer, inject } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
@@ -121,7 +121,7 @@ import { LoadingInterceptor } from './core/loading.interceptor';
 // Q149 (Global Error Handler): Overrides Angular's default
 import { GlobalErrorHandler } from './core/global-error-handler';
 import { ToastService } from './services/toast.service';
-import { AppBootstrapService, initAppBootstrap } from './core/app-bootstrap.service';
+import { AppBootstrapService } from './core/app-bootstrap.service';
 
 @NgModule({
   /**
@@ -201,14 +201,9 @@ import { AppBootstrapService, initAppBootstrap } from './core/app-bootstrap.serv
     // give them GlobalErrorHandler instead." This is the useClass provider pattern.
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
 
-    // Q130: APP_INITIALIZER multi-provider.
-    // Angular waits for this Promise to resolve BEFORE rendering AppComponent.
-    {
-      provide: APP_INITIALIZER,
-      useFactory: initAppBootstrap,
-      deps: [AppBootstrapService],
-      multi: true,
-    },
+    // Q130: provideAppInitializer — modern replacement for APP_INITIALIZER (Angular 19+).
+    // Angular waits for the returned Promise to resolve BEFORE rendering AppComponent.
+    provideAppInitializer(() => inject(AppBootstrapService).load()),
 
     // Q123/Q124: HTTP Interceptors registered with multi: true.
     // `multi: true` means Angular COLLECTS all providers for HTTP_INTERCEPTORS

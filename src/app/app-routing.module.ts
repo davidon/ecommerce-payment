@@ -80,84 +80,72 @@ import { LoginComponent } from './login/login.component';
 import { ShopComponent } from './shop/shop.component';
 import { ProductReviewsComponent } from './reviews/product-reviews.component';
 import { InvoiceComponent } from './invoice/invoice.component';
-import { MerchantSelectComponent } from './merchant-select/merchant-select.component';
 import { AuthGuard } from './guards/auth.guard';
-import { roleGuard } from './guards/role.guard';
 import { MerchantGuard } from './guards/merchant.guard';
 import { orderResolver } from './core/order.resolver';
 import { merchantResolver } from './core/merchant.resolver';
 
 /**
- * Routes array — Multi-Merchant Architecture
+ * Routes array — Unified Marketplace
  *
  * Route structure:
- *   /                           → Merchant selection page (public)
- *   /m/:merchantSlug/login      → Merchant-specific login
- *   /m/:merchantSlug/shop       → Merchant-specific shop
- *   /m/:merchantSlug/reviews    → Merchant-specific reviews
- *   /m/:merchantSlug/orders     → Merchant-specific order history
- *   /m/:merchantSlug/invoice/:orderId → Merchant-specific invoice
+ *   /                           → Shop (all products from all merchants, public)
+ *   /reviews                    → Product reviews (auth required)
+ *   /orders                     → Order history (auth required, lazy-loaded)
+ *   /invoice/:orderId           → Invoice (auth required, resolver)
+ *   /m/:merchantSlug/manage     → Merchant portal (lazy-loaded, MerchantGuard)
+ *   /m/:merchantSlug/login      → Merchant owner login
  *   /admin/...                  → Admin portal (lazy-loaded)
  *
- * The :merchantSlug param is resolved by merchantResolver, which
- * sets the active merchant in MerchantService before any child
- * component loads.
+ * Customers see a unified catalogue — merchants are internal management only.
+ * Login is in the navbar (no separate customer login page).
  */
 const routes: Routes = [
-  // Merchant selection — landing page (public)
+  // Home — unified shop listing all products (public, no auth needed)
   {
     path: '',
-    component: MerchantSelectComponent,
+    component: ShopComponent,
     pathMatch: 'full',
-    data: { animation: 'home' },
+    data: { animation: 'shop' },
   },
 
-  // ─── Multi-Merchant Routes: /m/:merchantSlug/... ───
-  // merchantResolver runs first, validates the slug, and sets the active merchant.
-  // All child routes inherit the resolved merchant data.
+  // Product reviews (auth required)
+  {
+    path: 'reviews',
+    component: ProductReviewsComponent,
+    canActivate: [AuthGuard],
+    data: { animation: 'reviews' },
+  },
+
+  // Order history (lazy-loaded, auth required)
+  {
+    path: 'orders',
+    loadChildren: () => import('./order-history/order-history.module')
+      .then(m => m.OrderHistoryModule),
+    canActivate: [AuthGuard],
+    data: { animation: 'orders' },
+  },
+
+  // Invoice (auth required, resolver)
+  {
+    path: 'invoice/:orderId',
+    component: InvoiceComponent,
+    canActivate: [AuthGuard],
+    data: { animation: 'invoice' },
+    resolve: { order: orderResolver },
+  },
+
+  // ─── Merchant Portal Routes: /m/:merchantSlug/... ───
+  // For merchant owners only — customers never see these routes.
   {
     path: 'm/:merchantSlug',
     resolve: { merchant: merchantResolver },
     children: [
-      // Merchant-specific login (public)
+      // Merchant owner login page
       {
         path: 'login',
         component: LoginComponent,
         data: { animation: 'login' },
-      },
-
-      // Merchant-specific shop (protected)
-      {
-        path: 'shop',
-        component: ShopComponent,
-        canActivate: [AuthGuard],
-        data: { animation: 'shop' },
-      },
-
-      // Merchant-specific reviews (protected)
-      {
-        path: 'reviews',
-        component: ProductReviewsComponent,
-        canActivate: [AuthGuard, roleGuard],
-        data: { animation: 'reviews' },
-      },
-
-      // Merchant-specific order history (lazy-loaded)
-      {
-        path: 'orders',
-        loadChildren: () => import('./order-history/order-history.module')
-          .then(m => m.OrderHistoryModule),
-        canActivate: [AuthGuard],
-        data: { animation: 'orders' },
-      },
-
-      // Merchant-specific invoice
-      {
-        path: 'invoice/:orderId',
-        component: InvoiceComponent,
-        canActivate: [AuthGuard],
-        data: { animation: 'invoice' },
-        resolve: { order: orderResolver },
       },
 
       // Merchant owner portal (lazy-loaded, protected by MerchantGuard)
@@ -181,7 +169,7 @@ const routes: Routes = [
     data: { animation: 'admin' },
   },
 
-  // Wildcard → merchant selection
+  // Wildcard → home
   { path: '**', redirectTo: '' },
 ];
 

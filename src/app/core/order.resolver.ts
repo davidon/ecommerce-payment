@@ -43,28 +43,15 @@ import { ActivatedRouteSnapshot, ResolveFn, Router } from '@angular/router';
 import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { OrderHistoryService, Order } from '../services/order-history.service';
-import { MerchantService } from '../services/merchant.service';
 
-/**
- * Q67: ResolveFn<Order | null> — functional resolver (Angular 14+ style).
- *
- * inject() is used inside the function body instead of constructor injection
- * because ResolveFn is a plain function, not a class.
- *
- * This reads the :orderId route parameter, looks up the order in
- * OrderHistoryService, and returns the Order (or null + redirect if not found).
- */
 export const orderResolver: ResolveFn<Order | null> = (
   route: ActivatedRouteSnapshot,
 ): Observable<Order | null> => {
   const orderService = inject(OrderHistoryService);
-  const merchantService = inject(MerchantService);
   const router = inject(Router);
 
-  const slug = merchantService.getActiveSlug();
-  const ordersPath = slug ? ['/m', slug, 'orders'] : ['/'];
+  const ordersPath = ['/orders'];
 
-  // Q62: read the dynamic :orderId segment from the route
   const orderId = route.paramMap.get('orderId');
 
   if (!orderId) {

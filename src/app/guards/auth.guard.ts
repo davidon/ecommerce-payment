@@ -90,23 +90,11 @@ import {
   RouterStateSnapshot, Router, UrlTree,
 } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { MerchantService } from '../services/merchant.service';
 
-/**
- * @Injectable({ providedIn: 'root' }):
- *   The guard is a singleton. Angular reuses the same instance for every
- *   route check — it's not re-created on each navigation.
- */
 @Injectable({ providedIn: 'root' })
 export class AuthGuard implements CanActivate {
-  /**
-   * Constructor DI:
-   *   authService — read current auth state (Q125)
-   *   router      — create UrlTree redirects
-   */
   constructor(
     private authService: AuthService,
-    private merchantService: MerchantService,
     private router: Router,
   ) {}
 
@@ -114,15 +102,9 @@ export class AuthGuard implements CanActivate {
     route: ActivatedRouteSnapshot,
     state: RouterStateSnapshot,
   ): boolean | UrlTree {
-    // Determine the merchant slug from the route params (works for /m/:merchantSlug/... routes)
-    const merchantSlug = route.paramMap.get('merchantSlug')
-      ?? route.parent?.paramMap.get('merchantSlug')
-      ?? this.merchantService.getActiveSlug();
-
     if (!this.authService.isLoggedIn()) {
-      // Redirect to merchant-specific login with returnUrl
-      const loginPath = merchantSlug ? ['/m', merchantSlug, 'login'] : ['/'];
-      return this.router.createUrlTree(loginPath, {
+      // Redirect to home — login form is in the navbar
+      return this.router.createUrlTree(['/'], {
         queryParams: { returnUrl: state.url },
       });
     }
@@ -132,8 +114,7 @@ export class AuthGuard implements CanActivate {
     if (requiredRole) {
       const user = this.authService.getUser();
       if (user?.role !== requiredRole) {
-        const shopPath = merchantSlug ? ['/m', merchantSlug, 'shop'] : ['/'];
-        return this.router.createUrlTree(shopPath);
+        return this.router.createUrlTree(['/']);
       }
     }
 

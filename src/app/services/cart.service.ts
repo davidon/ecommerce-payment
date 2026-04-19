@@ -113,10 +113,12 @@ export class CartService {
     }),
   );
 
-  /** Full product catalogue — merchant-scoped via MerchantService */
+  /** Full product catalogue — aggregated from ALL active merchants */
   get products(): Product[] {
-    const merchant = this.merchantService.getActiveMerchant();
-    return merchant?.products ?? SAMPLE_PRODUCTS;
+    const merchants = this.merchantService.getAllMerchants();
+    return merchants
+      .filter(m => m.active)
+      .flatMap(m => m.products.map(p => ({ ...p, merchantSlug: m.slug })));
   }
 
   /**
@@ -131,22 +133,17 @@ export class CartService {
     @Inject(ORDER_CONFIG) private config: OrderConfig,
     private merchantService: MerchantService,
   ) {
-    // Subscribe to active merchant changes to reset cart when switching merchants
-    this.merchantService.activeMerchant$.subscribe(merchant => {
-      if (merchant) {
-        // Reset cart when merchant changes — pre-populate with first 2 products
-        const products = merchant.products;
-        const initialCart: CartItem[] = products.length >= 2
-          ? [
-              { product: products[0], quantity: 1 },
-              { product: products[Math.min(2, products.length - 1)], quantity: 1 },
-            ]
-          : products.length === 1
-            ? [{ product: products[0], quantity: 1 }]
-            : [];
-        this.cartItemsSubject.next(initialCart);
-      }
-    });
+    // Pre-populate cart with 2 sample products for demo purposes
+    const allProducts = this.products;
+    const initialCart: CartItem[] = allProducts.length >= 2
+      ? [
+          { product: allProducts[0], quantity: 1 },
+          { product: allProducts[Math.min(2, allProducts.length - 1)], quantity: 1 },
+        ]
+      : allProducts.length === 1
+        ? [{ product: allProducts[0], quantity: 1 }]
+        : [];
+    this.cartItemsSubject.next(initialCart);
   }
 
   // ═══════════════════════════════════════════════════════════

@@ -31,10 +31,3 @@ export class AppBootstrapService {
     });
   }
 }
-
-/**
- * Q130 factory used in AppModule providers.
- */
-export function initAppBootstrap(service: AppBootstrapService): () => Promise<void> {
-  return () => service.load();
-}

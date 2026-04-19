@@ -63,7 +63,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { MerchantService } from '../services/merchant.service';
 
 /**
  * Q150/Q65: Functional CanActivate guard using inject().
@@ -84,17 +83,11 @@ import { MerchantService } from '../services/merchant.service';
  */
 export const roleGuard: CanActivateFn = (route, state) => {
   const authService = inject(AuthService);
-  const merchantService = inject(MerchantService);
   const router = inject(Router);
-
-  const slug = route.paramMap.get('merchantSlug')
-    ?? route.parent?.paramMap.get('merchantSlug')
-    ?? merchantService.getActiveSlug();
 
   // First check authentication
   if (!authService.isLoggedIn()) {
-    const loginPath = slug ? ['/m', slug, 'login'] : ['/'];
-    return router.createUrlTree(loginPath, {
+    return router.createUrlTree(['/'], {
       queryParams: { returnUrl: state.url },
     });
   }
@@ -104,8 +97,7 @@ export const roleGuard: CanActivateFn = (route, state) => {
   if (requiredRole) {
     const user = authService.getUser();
     if (user?.role !== requiredRole) {
-      const shopPath = slug ? ['/m', slug, 'shop'] : ['/'];
-      return router.createUrlTree(shopPath);
+      return router.createUrlTree(['/']);
     }
   }
 

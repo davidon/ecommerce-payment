@@ -69,7 +69,6 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { OrderHistoryService, Order } from '../services/order-history.service';
-import { MerchantService } from '../services/merchant.service';
 
 @Component({
   selector: 'app-invoice',
@@ -81,16 +80,12 @@ import { MerchantService } from '../services/merchant.service';
 export class InvoiceComponent implements OnInit {
   order: Order | null = null;   // Loaded from OrderHistoryService in ngOnInit
   today = new Date();           // Invoice "printed on" date
-  merchantSlug = '';            // For merchant-scoped route links
 
   constructor(
     private route: ActivatedRoute,    // Q142: Read :orderId from URL
     private router: Router,           // Navigate to /orders if order not found
     private orderHistoryService: OrderHistoryService,
-    private merchantService: MerchantService,
-  ) {
-    this.merchantSlug = this.merchantService.getActiveSlug();
-  }
+  ) {}
 
   ngOnInit(): void {
     /**
@@ -115,9 +110,7 @@ export class InvoiceComponent implements OnInit {
         this.order = found;
       } else {
         // Order not found → redirect to order history page
-        this.router.navigate(
-          this.merchantSlug ? ['/m', this.merchantSlug, 'orders'] : ['/']
-        );
+        this.router.navigate(['/orders']);
       }
     }
   }

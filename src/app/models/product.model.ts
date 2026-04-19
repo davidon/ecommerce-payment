@@ -37,6 +37,7 @@ export interface Product {
   image: string;          // Emoji or URL for product image
   category: string;       // Product category for potential filtering
   inStock: boolean;       // Availability flag
+  merchantSlug?: string;  // Internal: which merchant owns this product (hidden from customers)
 }
 
 /**
