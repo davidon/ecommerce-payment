@@ -71,7 +71,7 @@ import { Product } from '../models/product.model';
           <tbody>
             <tr *ngFor="let product of merchant.products; trackBy: trackByProductId"
                 [class.out-of-stock]="!product.inStock">
-              <td>{{ product.image }}</td>
+              <td><img [src]="product.image" [alt]="product.name" class="product-thumb" loading="lazy"></td>
               <td>{{ product.name }}</td>
               <td>{{ product.category }}</td>
               <td>{{ product.price | currency }}</td>
@@ -160,6 +160,7 @@ import { Product } from '../models/product.model';
       border-radius: 6px; text-decoration: none; color: inherit; font-size: 0.9rem;
     }
     .btn-visit:hover { background: #ddd; }
+    .product-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; }
   `],
   standalone: false,
 })
@@ -179,7 +180,7 @@ export class AdminMerchantDetailComponent implements OnInit {
       name: ['', Validators.required],
       description: ['', Validators.required],
       price: [0, [Validators.required, Validators.min(0.01)]],
-      image: ['📦'],
+      image: ['assets/images/products/vitamin-d3.jpg'],
       category: ['General', Validators.required],
     });
   }
@@ -214,7 +215,7 @@ export class AdminMerchantDetailComponent implements OnInit {
     };
     this.merchant.products = [...this.merchant.products, product];
     this.merchantService.updateMerchant(this.merchant);
-    this.productForm.reset({ image: '📦', category: 'General', price: 0 });
+    this.productForm.reset({ image: 'assets/images/products/vitamin-d3.jpg', category: 'General', price: 0 });
     this.showAddProduct = false;
   }
 

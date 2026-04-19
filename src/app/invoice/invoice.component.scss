@@ -85,8 +85,13 @@
     white-space: nowrap;
   }
 
-  .item-emoji {
-    margin-right: 6px;
+  .item-image {
+    width: 32px;
+    height: 32px;
+    object-fit: cover;
+    border-radius: 4px;
+    vertical-align: middle;
+    margin-right: 8px;
   }
 }
 

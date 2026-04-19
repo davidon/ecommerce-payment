@@ -142,7 +142,7 @@ export class MerchantProductsComponent {
   pageSizeOptions = [5, 10, 25];
 
   form: Partial<Product> & { inStock: boolean } = {
-    name: '', price: 0, category: '', description: '', image: '📦', inStock: true,
+    name: '', price: 0, category: '', description: '', image: 'assets/images/products/vitamin-d3.jpg', inStock: true,
   };
 
   get totalPages(): number {
@@ -178,7 +178,7 @@ export class MerchantProductsComponent {
         price: this.form.price ?? 0,
         category: this.form.category ?? '',
         description: this.form.description ?? '',
-        image: this.form.image ?? '📦',
+        image: this.form.image ?? 'assets/images/products/vitamin-d3.jpg',
         inStock: this.form.inStock,
       };
       this.merchant.products.push(newProduct);
@@ -221,6 +221,6 @@ export class MerchantProductsComponent {
   }
 
   private resetForm(): void {
-    this.form = { name: '', price: 0, category: '', description: '', image: '📦', inStock: true };
+    this.form = { name: '', price: 0, category: '', description: '', image: 'assets/images/products/vitamin-d3.jpg', inStock: true };
   }
 }

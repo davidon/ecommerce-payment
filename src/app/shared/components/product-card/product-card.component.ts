@@ -127,7 +127,7 @@ export class ProductCardComponent implements AfterContentInit, OnDestroy {
   @Input()
   set product(value: Product) {
     // Guard: ensure incoming product always has a display name
-    this._product = value ?? { id: 0, name: 'Unknown Product', price: 0, description: '', image: '📦', category: '', inStock: false };
+    this._product = value ?? { id: 0, name: 'Unknown Product', price: 0, description: '', image: 'assets/images/products/vitamin-d3.jpg', category: '', inStock: false };
   }
 
   get product(): Product {

@@ -29,9 +29,7 @@
 
   <!-- ── Product image ────────────────────────────────────────────────── -->
   <div class="card-image">
-    <span class="product-emoji" role="img" [attr.aria-label]="product.name">
-      {{ product.image }}
-    </span>
+    <img class="product-image" [src]="product.image" [alt]="product.name" loading="lazy">
 
     <!-- Q10 (ng-template else): out-of-stock overlay when inStock is false -->
     <div *ngIf="product.inStock; else outOfStockBadge" class="in-stock-indicator">

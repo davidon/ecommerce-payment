@@ -47,7 +47,7 @@
       <tbody>
         <tr *ngFor="let item of order.items; trackBy: trackByIndex">
           <td class="col-product">
-            <span class="item-emoji">{{ item.product.image }}</span>
+            <img class="item-image" [src]="item.product.image" [alt]="item.product.name" loading="lazy">
             {{ item.product.name }}
           </td>
           <td class="col-qty">{{ item.quantity }}</td>

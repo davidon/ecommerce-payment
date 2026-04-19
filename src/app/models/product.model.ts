@@ -34,7 +34,7 @@ export interface Product {
   name: string;           // Display name
   description: string;    // Short product description
   price: number;          // Unit price in dollars
-  image: string;          // Emoji or URL for product image
+  image: string;          // Asset path for product image (e.g. 'assets/images/products/vitamin-d3.jpg')
   category: string;       // Product category for potential filtering
   inStock: boolean;       // Availability flag
   merchantSlug?: string;  // Internal: which merchant owns this product (hidden from customers)
